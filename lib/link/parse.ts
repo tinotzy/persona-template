@@ -314,25 +314,72 @@ export function extractTemplateLink(text: string | null | undefined): string | n
   return match[0].replace(/[.,;:]+$/, "");
 }
 
+/** Trailing segments that are just the site's own branding. */
+const BRAND_SEGMENTS = new Set([
+  "capcut",
+  "capcut template",
+  "capcut templates",
+  "alight motion",
+  "alight motion preset",
+  "alight motion presets",
+  "preset alight motion",
+  "am preset",
+  "tiktok",
+  "youtube",
+  "template viral",
+  "templateviral",
+  "persona template",
+]);
+
+function isBrandSegment(segment: string): boolean {
+  const normalised = segment.toLowerCase().replace(/\s+/g, " ").trim();
+  return BRAND_SEGMENTS.has(normalised);
+}
+
 function cleanTitle(raw: string | null, host: string): string | null {
   if (!raw) return null;
   let title = raw.replace(/\s+/g, " ").trim();
-  const suffixes = [
-    / \| TikTok$/i,
-    / - YouTube$/i,
-    / - CapCut$/i,
-    / \| CapCut$/i,
-    / - Alight Motion$/i,
-    / \| Alight Motion$/i,
-    / on TikTok$/i,
-  ];
+
+  const suffixes = [/ on TikTok$/i, / - YouTube$/i];
   for (const suffix of suffixes) title = title.replace(suffix, "");
+
   if (host) {
-    const generic = new RegExp(`\\s*[|\\-–]\\s*${host.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}.*$`, "i");
+    const generic = new RegExp(
+      `\\s*[|\\-–]\\s*${host.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}.*$`,
+      "i",
+    );
     title = title.replace(generic, "");
   }
+
+  // Peel trailing brand-only segments: "Title | Alight Motion Preset | Template Viral".
+  for (let guard = 0; guard < 4; guard += 1) {
+    const match = title.match(/\s*[|·•–—\-]\s*([^|·•–—\-]+)$/);
+    if (!match) break;
+    if (!isBrandSegment(match[1] ?? "")) break;
+    const next = title.slice(0, match.index).trim();
+    if (next.length === 0) break;
+    title = next;
+  }
+
   title = title.trim();
   return title.length > 0 ? title : null;
+}
+
+/**
+ * Which app a record belongs to, from the host and — when the source is not a
+ * template container — from the words the page itself published.
+ */
+export function inferApp(
+  kind: SourceKind,
+  title: string | null,
+  description: string | null,
+): TemplateAppId {
+  if (kind === "capcut") return "capcut";
+  if (kind === "alight-motion") return "alight-motion";
+  const text = `${title ?? ""} ${description ?? ""}`.toLowerCase();
+  if (/alight\s*motion|preset\s*alight|am\s*preset/.test(text)) return "alight-motion";
+  if (/capcut|template\s*capcut/.test(text)) return "capcut";
+  return "other";
 }
 
 function positiveNumber(value: unknown): number | null {
@@ -348,13 +395,6 @@ function firstString(...values: unknown[]): string | null {
   return null;
 }
 
-const APP_BY_KIND: Record<SourceKind, TemplateAppId> = {
-  capcut: "capcut",
-  "alight-motion": "alight-motion",
-  tiktok: "other",
-  youtube: "other",
-  other: "other",
-};
 
 /* ------------------------------------------------------------------- drafts */
 
@@ -393,10 +433,14 @@ export function draftFromHtml(rawUrl: string, html: string): LinkDraft {
     durationFromIso(firstString(videoObject?.["duration"])) ??
     null;
 
+  const rawTitle = firstString(meta["og:title"], meta["twitter:title"]) ?? parseTitleTag(html);
   const description = firstString(meta["og:description"], meta["description"]);
-
-  const app = APP_BY_KIND[source.kind];
+  const app = inferApp(source.kind, rawTitle, description);
   const notes: string[] = [];
+
+  if (source.kind !== "capcut" && source.kind !== "alight-motion" && app !== "other") {
+    notes.push(`The app was inferred as ${appLabelFor(app)} from the page text, not from the link.`);
+  }
 
   if (source.kind === "tiktok" || source.kind === "youtube") {
     notes.push(
@@ -442,7 +486,7 @@ export function draftFromOEmbed(rawUrl: string, payload: unknown): LinkDraft {
   const authorName = firstString(data["author_name"]);
   const authorUrl = firstString(data["author_url"]);
   const handleMatch = authorUrl?.match(/@([\w.]+)/);
-  const app = APP_BY_KIND[source.kind];
+  const app = inferApp(source.kind, title, null);
 
   const notes: string[] = [
     "Read through the platform's public oEmbed endpoint — title, author and cover only.",

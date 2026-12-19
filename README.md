@@ -301,7 +301,8 @@ Executed in this workspace:
 - Pure-logic test suites: `npm run check:timeline` (10 groups, including the 720p/1080p/source
   size maths), `npm run check:poster` (8 groups), `npm run check:link` (9 groups — SSRF guard,
   source detection, meta/entity parsing, ISO durations, ratio mapping, CapCut and Alight
-  drafts, oEmbed drafts with caption template links, metadata-free pages),
+  drafts, oEmbed drafts with caption template links, title de-branding + app inference,
+  metadata-free pages),
   `npm run check:render` (11 groups — schedule
   tiling, easing, preset determinism, frame stability, op bounds and canvas coverage, each
   transition kind, empty slots, clamping, edge-case records, chrome/seed variation, and

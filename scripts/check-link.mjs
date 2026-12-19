@@ -11,6 +11,7 @@ import assert from "node:assert/strict";
 
 const link = await import("../lib/link/parse.ts");
 const {
+  inferApp,
   linkRejectReason,
   detectSource,
   parseMeta,
@@ -206,7 +207,31 @@ ok("oEmbed drafts keep the caption's template link", () => {
   assert.equal(extractTemplateLink("no link here"), null);
 });
 
-/* 9 — pages without metadata degrade honestly */
+/* 9 — branding is peeled off the title and the app can be inferred */
+ok("title branding is peeled and the app is inferred", () => {
+  const html = `<!doctype html><html><head>
+<meta property="og:title" content="#Ryzenzkidss: Pak Ko Di | Alight Motion Preset | Template Viral">
+<meta property="og:image" content="https://example.com/c.webp">
+</head><body></body></html>`;
+  const draft = draftFromHtml("https://templateviral.web.id/t/208", html);
+  assert.equal(draft.title, "#Ryzenzkidss: Pak Ko Di");
+  assert.equal(draft.app, "alight-motion");
+  assert.equal(draft.appLabel, "Alight Motion");
+  assert.ok(draft.notes.some((note) => note.includes("inferred")));
+
+  assert.equal(inferApp("other", "JJ template capcut", null), "capcut");
+  assert.equal(inferApp("other", null, "preset dari Alight Motion"), "alight-motion");
+  assert.equal(inferApp("other", "random video", null), "other");
+  assert.equal(inferApp("capcut", "anything", null), "capcut");
+
+  // A title that only has a brand segment left keeps something readable.
+  assert.equal(
+    draftFromHtml("https://example.com/x", `<meta property="og:title" content="CapCut">`).title,
+    "CapCut",
+  );
+});
+
+/* 10 — pages without metadata degrade honestly */
 ok("a metadata-free page still returns a usable, honest draft", () => {
   const draft = draftFromHtml("https://example.com/t/1", EMPTY_HTML);
   assert.equal(draft.title, null);

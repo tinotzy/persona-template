@@ -23,8 +23,19 @@ import {
   canvasSize,
   clampAspect,
   clipLengthOf,
-  resolveFrame,
 } from "@/lib/editor/timeline";
+import {
+  PRESETS,
+  describePlan,
+  frameAt,
+  planOf,
+  presetById,
+  presetFor,
+  transitionLabel,
+  type FrameEnv,
+  type PresetId,
+} from "@/lib/render/engine";
+import { paintScene } from "@/lib/render/paint";
 
 interface TemplateEditorProps {
   templateId: string;
@@ -94,6 +105,9 @@ export function TemplateEditor({
   const [active, setActive] = useState(0);
   const [playing, setPlaying] = useState(false);
   const [fit, setFit] = useState<"fill" | "fit">("fill");
+  const [presetId, setPresetId] = useState<PresetId>(() =>
+    presetFor(templateId, slotCount),
+  );
   const [dragging, setDragging] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [exporting, setExporting] = useState(false);
@@ -112,6 +126,12 @@ export function TemplateEditor({
   const elapsedRef = useRef(0);
   const recorderRef = useRef<MediaRecorder | null>(null);
   const resultUrlRef = useRef<string | null>(null);
+
+  const plan = useMemo(
+    () => planOf(presetId, { slotCount: total, durationS: clipLength }),
+    [clipLength, presetId, total],
+  );
+  const planSummary = describePlan(plan);
 
   const stateRef = useRef({ photos, fit });
   stateRef.current = { photos, fit };
@@ -141,53 +161,33 @@ export function TemplateEditor({
         return;
       }
 
-      const frame = resolveFrame(time, clipLength, total);
-      const per = frame.slotDuration;
-      const slotIndex = frame.index;
-      const slotTime = frame.localTime;
+      const images = Array.from({ length: total }, (_, index) => {
+        const img = list[index]?.image;
+        if (!img) return null;
+        return {
+          width: img.naturalWidth || img.width,
+          height: img.naturalHeight || img.height,
+        };
+      });
 
-      const paint = (photo: SlotPhoto | undefined, localT: number, alpha: number, index: number) => {
-        if (!photo || !photo.image) return;
-        const img = photo.image;
-        const progressIn = Math.min(1, Math.max(0, localT / per));
-        const zoom = 1.02 + 0.1 * progressIn;
-        const drift = (index % 2 === 0 ? 1 : -1) * 0.015 * progressIn;
-
-        const scaleBase =
-          mode === "fill"
-            ? Math.max(W / img.width, H / img.height)
-            : Math.min(W / img.width, H / img.height);
-        const scale = scaleBase * zoom;
-        const dw = img.width * scale;
-        const dh = img.height * scale;
-        const dx = (W - dw) / 2 + drift * W;
-        const dy = (H - dh) / 2;
-
-        ctx.globalAlpha = alpha;
-        ctx.drawImage(img, dx, dy, dw, dh);
-        ctx.globalAlpha = 1;
+      const env: FrameEnv = {
+        width: W,
+        height: H,
+        slotCount: total,
+        durationS: clipLength,
+        fill: mode,
+        images,
+        presetId,
+        seed: templateId,
       };
-
-      const currentPhoto = list[slotIndex];
-      paint(currentPhoto, slotTime, 1, slotIndex);
-
-      if (frame.nextIndex !== null && frame.nextAlpha > 0) {
-        paint(list[frame.nextIndex], 0, frame.nextAlpha, frame.nextIndex);
-      }
-
-      // empty slot marker
-      if (!currentPhoto) {
-        ctx.fillStyle = "rgba(245,240,230,0.9)";
-        ctx.fillRect(0, 0, W, H);
-        ctx.fillStyle = "#151515";
-        ctx.font = `700 ${Math.round(W * 0.05)}px ui-monospace, monospace`;
-        ctx.textAlign = "center";
-        ctx.fillText(`SLOT ${slotIndex + 1} EMPTY`, W / 2, H / 2);
-      }
-
-      ctx.restore();
+      const frame = frameAt(env, time);
+      paintScene(
+        ctx,
+        frame,
+        Array.from({ length: total }, (_, index) => list[index]?.image ?? null),
+      );
     },
-    [clipLength, size, total],
+    [clipLength, presetId, size, templateId, total],
   );
 
   const renderStatic = useCallback(
@@ -488,6 +488,7 @@ export function TemplateEditor({
             {slotCount === null ? "slot count n/a" : `${total} slots`}
           </span>
           <span className="tag bg-ink text-paper">{clipLength.toFixed(1)}s</span>
+          <span className="tag bg-paper">{presetById(presetId).name}</span>
         </div>
         <span className="font-mono text-[9px] uppercase tracking-[0.14em] text-ink/70">
           on-device · nothing uploaded
@@ -686,6 +687,46 @@ export function TemplateEditor({
             </p>
           ) : null}
 
+          <div className="mt-3 border-[3px] border-ink bg-paper-dim px-2.5 py-2">
+            <p className="font-mono text-[9px] font-bold uppercase tracking-[0.16em]">
+              Render engine v1 · preset
+            </p>
+            <div className="mt-2 grid grid-cols-2 gap-1.5" role="group" aria-label="Render preset">
+              {PRESETS.map((preset) => {
+                const selected = preset.id === presetId;
+                return (
+                  <button
+                    key={preset.id}
+                    type="button"
+                    aria-pressed={selected}
+                    onClick={() => {
+                      setPresetId(preset.id);
+                      setResult(null);
+                      setExportError(null);
+                    }}
+                    className={cn(
+                      "border-[3px] border-ink px-2 py-1.5 text-left font-mono text-[9px] font-bold uppercase tracking-[0.1em] transition-transform hover:-translate-y-0.5",
+                      selected ? "bg-ink text-paper" : "bg-paper",
+                    )}
+                  >
+                    {preset.name}
+                    <span
+                      aria-hidden="true"
+                      className="mt-1 block h-1 w-full border-2 border-ink"
+                      style={{ backgroundColor: selected ? preset.accent : "#F5F0E6" }}
+                    />
+                  </button>
+                );
+              })}
+            </div>
+            <p className="mt-2 text-[11px] leading-relaxed text-ink/80">
+              {presetById(presetId).blurb}
+            </p>
+            <p className="mt-1 font-mono text-[9px] uppercase tracking-[0.1em] text-ink/60">
+              {planSummary}
+            </p>
+          </div>
+
           <button
             type="button"
             onClick={exportVideo}
@@ -723,7 +764,7 @@ export function TemplateEditor({
                 Save {fileName}.{result.ext}
               </a>
               <p className="mt-1.5 font-mono text-[9px] uppercase tracking-[0.1em] text-ink/70">
-                {total} frames · {clipLength.toFixed(1)}s · {fit} crop
+                {presetById(presetId).name} · {total} slots · {clipLength.toFixed(1)}s · {fit} crop
               </p>
             </div>
           ) : null}
@@ -734,10 +775,12 @@ export function TemplateEditor({
               What this export is
             </p>
             <p className="mt-1.5 text-[11px] leading-relaxed text-ink/80">
-              Your photos, this record&apos;s slot count, ratio and runtime, recorded on a canvas
-              with a plain pan/zoom + crossfade. It is <strong>not</strong> the {appLabel}
-              template&apos;s own transitions and nothing is uploaded — open the source to apply
-              the real template.
+              Your photos, this record&apos;s slot count, ratio and runtime, drawn by{" "}
+              <strong>our own render engine</strong> with the{" "}
+              <strong>{presetById(presetId).name}</strong> preset ({transitionLabel(plan)}). It is
+              not the{" "}
+              {appLabel} template&apos;s own transitions — those live only in the source project —
+              and nothing is uploaded.
             </p>
             <p className="mt-2 font-mono text-[9px] uppercase tracking-[0.12em] text-ink/70">
               Record #{templateId} · {playing ? "playing" : exporting ? "recording" : "idle"}

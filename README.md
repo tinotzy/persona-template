@@ -31,12 +31,31 @@ metadata.
   credits, package variants, related templates, provenance block, copy-link and open-source
   actions, per-page SEO metadata and `CreativeWork` structured data.
 - **Photo workbench** (`#workbench` on every detail page): drop your own photos into the
-  record's published slots, replace or clear individual frames, switch Fill/Fit cropping, play
-  a pan/zoom + crossfade preview at the record's real runtime and aspect ratio, then record the
-  canvas to a video file (`video/mp4` where the browser supports it, otherwise WebM) and save
-  it. Everything runs on the visitor's device — no upload, no server, object URLs revoked on
-  unmount. The panel states plainly that the motion is a generic preset, not the CapCut/Alight
-  Motion template's own transitions.
+  record's published slots, replace or clear individual frames, switch Fill/Fit cropping, pick
+  one of four presets from our own render engine, play the result at the record's real runtime
+  and aspect ratio, then record the canvas to a video file (`video/mp4` where the browser
+  supports it, otherwise WebM) and save it. Everything runs on the visitor's device — no
+  upload, no server, object URLs revoked on unmount. The panel states plainly that the motion
+  comes from our preset library, not from the CapCut/Alight Motion project.
+
+### Render engine (v1)
+`lib/render/engine.ts` is a self-contained template runtime rather than a single hard-coded
+effect:
+
+- **Preset language** — `slab-cut`, `whip-reel`, `flash-sheet`, `wipe-strip`, each with its own
+  transition cycle (`cut`, `punch`, `whip`, `slide`, `flash`, `wipe`, `crossfade`), motion
+  (`push-in`, `kenburns`, `drift`), easing curve, chrome (progress slab, coloured frame, index
+  chip) and accent colour.
+- **Deterministic timeline** — `planOf()` tiles the record's published runtime into slots and
+  attaches a transition to each boundary (share of the slot, hard cap, easing).
+  `presetFor(id, slots)` picks the default preset from the record id, so a record always
+  renders the same way and short templates get the snappier presets.
+- **Pure scene graph** — `frameAt(env, t)` turns a timestamp into a list of drawing ops
+  (images with cover-fit maths, clip windows, rects, text) without touching the DOM, so the
+  schedule can be asserted in plain Node. `lib/render/paint.ts` is the only DOM-aware file and
+  just maps ops onto canvas 2D calls.
+- **Same code for preview and export** — the live preview and the recorded file both call
+  `frameAt` + `paintScene`, so what you watch is what gets encoded, down to the frame.
 - **Search palette**: `⌘K` / `Ctrl+K` / `/` opens an API-backed quick search with keyboard
   navigation.
 
@@ -248,8 +267,12 @@ components/
   motion/                    GSAP provider + split text
   ui/                        section heading, skeletons, copy link, action link
 lib/                         data layer, auth, formatting, branding
+lib/render/                  own render engine (engine.ts) + canvas painter (paint.ts)
+lib/editor/timeline.ts       aspect ratio, canvas size, clip length helpers
+lib/cover-poster.ts          deterministic fallback cover posters
 data/                        bundled snapshot + editorial selection
-scripts/                     fetch-catalog.mjs, import-scrape.mjs
+scripts/                     fetch-catalog.mjs, import-scrape.mjs,
+                             check-timeline.mjs, check-poster.mjs, check-render.mjs
 ```
 
 ---
@@ -259,6 +282,10 @@ scripts/                     fetch-catalog.mjs, import-scrape.mjs
 Executed in this workspace:
 
 - `npm install`, `npm run typecheck`, `npm run lint`, `npm run build` — all clean.
+- Pure-logic test suites: `npm run check:timeline` (9 groups), `npm run check:poster`
+  (8 groups), `npm run check:render` (10 groups — schedule tiling, easing, preset
+  determinism, frame stability, op bounds and canvas coverage, each transition kind, empty
+  slots, clamping, edge-case records, chrome/seed variation).
 - Routes render `200`: `/`, `/explore`, `/capcut`, `/alight-motion`, `/search?q=…`, `/t/166`,
   `/t/1517` (relation-only record), `/sitemap.xml`, `/robots.txt`, `/opengraph-image`.
 - Snapshot mode: `/api/templates` returns 124 records with facets; `?q=jj` → 14 matches;
@@ -280,12 +307,17 @@ Executed in this workspace:
   the UI shows its fallback tile / "preview did not load" state rather than pretending.
 - Popularity, view counts and publish dates do not exist upstream, so they are not displayed or
   sortable.
-- The photo workbench previews *your* photos in the published frames with a generic
-  pan/zoom + crossfade and can record that canvas. It does not composite the template's real
-  transitions — those only exist inside CapCut / Alight Motion, which is where the "open
-  original" action sends you.
+- The photo workbench renders *your* photos with our own preset library (Persona Render Engine
+  v1) at the record's published slot count, ratio and runtime, and records that canvas. It does
+  not composite the template's real transitions: those keyframes are never exposed by upstream
+  (the public surface carries only cover, preview MP4 and metadata), and they only exist inside
+  CapCut / Alight Motion — which is where the "open the real editor on the source" action sends
+  you.
 - Export depends on `MediaRecorder` + `canvas.captureStream`; on browsers without MP4 recording
-  the file is WebM. Encoding speed is real time (a 40s clip takes ~40s).
+  the file is WebM. Encoding speed is real time (a 40s clip takes ~40s), because the browser
+  records the canvas as it plays rather than encoding an offline frame queue.
+- The render engine's presets are ours. They are programmable and tested, but they are not a
+  reimplementation of any specific CapCut / Alight Motion template.
 - Rate limiting for admin login is per serverless instance, not global.
 - In `live` mode the first uncached request per instance waits on upstream (a handful of
   parallel HTTP calls). Content is cached ~5 minutes, so this is a cold-start cost, not a

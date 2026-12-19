@@ -14,7 +14,8 @@
     "import:scrape": "node scripts/import-scrape.mjs",
     "fetch:catalog": "node scripts/fetch-catalog.mjs",
     "check:timeline": "node --experimental-strip-types scripts/check-timeline.mjs",
-    "check:poster": "node --experimental-strip-types scripts/check-poster.mjs"
+    "check:poster": "node --experimental-strip-types scripts/check-poster.mjs",
+    "check:render": "node --experimental-strip-types scripts/check-render.mjs"
   },
   "dependencies": {
     "@fontsource-variable/space-grotesk": "5.3.1",

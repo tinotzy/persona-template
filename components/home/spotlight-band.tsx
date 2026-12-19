@@ -23,7 +23,7 @@ export function SpotlightBand({ template, note, updatedAt }: SpotlightBandProps)
         <div className="lg:col-span-7">
           <div className="flex items-center gap-3">
             <span className="tag bg-ink text-paper">Desk note</span>
-            <span className="eyebrow text-ink/60">Spotlight · #{template.id}</span>
+            <span className="eyebrow text-ink/75">Spotlight · #{template.id}</span>
           </div>
 
           <blockquote
@@ -41,7 +41,7 @@ export function SpotlightBand({ template, note, updatedAt }: SpotlightBandProps)
               <p className="font-mono text-[10px] uppercase tracking-[0.16em]">
                 Persona Template desk
               </p>
-              <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-ink/55">
+              <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-ink/75">
                 Updated {updatedAt}
               </p>
             </div>

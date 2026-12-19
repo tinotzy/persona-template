@@ -41,7 +41,7 @@ export function CollectionHeader({
         <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-2">
           <Link
             href="/"
-            className="font-mono text-[10px] uppercase tracking-[0.18em] text-ink/60 hover:text-ink"
+            className="font-mono text-[10px] uppercase tracking-[0.18em] text-ink/75 hover:text-ink"
           >
             Home
           </Link>
@@ -52,7 +52,7 @@ export function CollectionHeader({
               </span>
               <Link
                 href={crumb.href}
-                className="font-mono text-[10px] uppercase tracking-[0.18em] text-ink/60 hover:text-ink"
+                className="font-mono text-[10px] uppercase tracking-[0.18em] text-ink/75 hover:text-ink"
               >
                 {crumb.label}
               </Link>

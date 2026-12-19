@@ -27,7 +27,7 @@ export function AppPanel({ app, count, samples, className }: AppPanelProps) {
     >
       <div className="flex items-start justify-between gap-3 border-b-[3px] border-ink px-5 py-4">
         <div>
-          <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-ink/60">
+          <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-ink/75">
             Collection
           </p>
           <h3 className="mt-1 font-display text-3xl uppercase leading-none sm:text-4xl">
@@ -43,7 +43,7 @@ export function AppPanel({ app, count, samples, className }: AppPanelProps) {
 
       <ul className="mt-4 flex-1 divide-y-2 divide-ink/20 border-y-2 border-ink/20">
         {samples.length === 0 ? (
-          <li className="px-5 py-4 font-mono text-[10px] uppercase tracking-[0.14em] text-ink/60">
+          <li className="px-5 py-4 font-mono text-[10px] uppercase tracking-[0.14em] text-ink/75">
             No records captured for this app yet.
           </li>
         ) : (
@@ -57,7 +57,7 @@ export function AppPanel({ app, count, samples, className }: AppPanelProps) {
                   <span className="block truncate font-sans text-[13px] font-semibold">
                     {sample.title}
                   </span>
-                  <span className="mt-0.5 block font-mono text-[10px] uppercase tracking-[0.1em] text-ink/55">
+                  <span className="mt-0.5 block font-mono text-[10px] uppercase tracking-[0.1em] text-ink/75">
                     {sample.ratio ?? "ratio n/a"} ·{" "}
                     {sample.slots === null ? "slots n/a" : `${sample.slots} slots`} ·{" "}
                     {formatDuration(sample.durationS) ?? "run n/a"}

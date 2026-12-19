@@ -6,7 +6,7 @@
 import assert from "node:assert/strict";
 
 const mod = await import("../lib/editor/timeline.ts");
-const { aspectOf, clampAspect, canvasSize, clipLengthOf, resolveFrame } = mod;
+const { aspectOf, clampAspect, canvasSize, clipLengthOf, resolveFrame, sizeForShortEdge } = mod;
 
 let checks = 0;
 const ok = (name, fn) => {
@@ -102,6 +102,26 @@ ok("progress stays inside 0..1 for every sampled frame", () => {
     assert.ok(frame.index >= 0 && frame.index < 11, `index at ${t}`);
     assert.ok(frame.nextAlpha >= 0 && frame.nextAlpha <= 1, `alpha at ${t}`);
   }
+});
+
+/* 10 — export qualities keep the short edge and stay even */
+ok("export sizes match 720p / 1080p for every ratio", () => {
+  const portrait = sizeForShortEdge(9 / 16, 720);
+  assert.deepEqual(portrait, { width: 720, height: 1280 });
+  const landscape = sizeForShortEdge(16 / 9, 1080);
+  assert.deepEqual(landscape, { width: 1920, height: 1080 });
+  const square = sizeForShortEdge(1, 1080);
+  assert.deepEqual(square, { width: 1080, height: 1080 });
+  for (const aspect of [0.5, 0.5625, 1, 1.77, 2.4]) {
+    for (const edge of [720, 1080, 2160]) {
+      const { width, height } = sizeForShortEdge(aspect, edge);
+      assert.equal(width % 2, 0);
+      assert.equal(height % 2, 0);
+      assert.equal(Math.min(width, height), edge);
+    }
+  }
+  const clamped = sizeForShortEdge(0, 720);
+  assert.equal(Math.min(clamped.width, clamped.height), 720);
 });
 
 console.log(`\n${checks} groups passed`);

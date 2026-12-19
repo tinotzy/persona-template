@@ -265,4 +265,54 @@ ok("chrome toggle and seed variation", () => {
   assert.equal(presetById("nope").id, "slab-cut");
 });
 
+/* 11 — per-slot framing: zoom grows the photo, pan stays inside the overflow */
+ok("crop/zoom transforms keep the frame covered", () => {
+  const plain = frameAt({ ...baseEnv, chrome: false }, 1.2);
+  const zoomed = frameAt(
+    {
+      ...baseEnv,
+      chrome: false,
+      transforms: [
+        { zoom: 2, offsetX: -0.9, offsetY: -0.9 },
+        null,
+        null,
+      ],
+    },
+    1.2,
+  );
+  const base = imageOps(plain).find((op) => op.slot === 0);
+  const big = imageOps(zoomed).find((op) => op.slot === 0);
+  assert.ok(big.w > base.w * 1.5, `zoom did not grow the photo (${base.w} → ${big.w})`);
+  assert.ok(big.x < base.x, "pan should push the photo left within its overflow");
+
+  // however hard the visitor drags, the canvas stays covered
+  for (const offsetX of [-5, -0.6, 0, 0.6, 5]) {
+    for (const offsetY of [-5, -0.6, 0, 0.6, 5]) {
+      for (const zoom of [1, 1.4, 3]) {
+        for (const time of [0.4, 1.2, 2.9, 5.1]) {
+          const frame = frameAt(
+            {
+              ...baseEnv,
+              chrome: false,
+              transforms: [{ zoom, offsetX, offsetY }, { zoom, offsetX, offsetY }, { zoom, offsetX, offsetY }],
+            },
+            time,
+          );
+          const painted = imageOps(frame);
+          const composited = painted
+            .filter(
+              (op) =>
+                op.x <= 0.001 &&
+                op.y <= 0.001 &&
+                op.x + op.w >= 720 - 0.001 &&
+                op.y + op.h >= 1280 - 0.001,
+            )
+            .reduce((sum, op) => sum + op.alpha, 0);
+          assert.ok(composited >= 0.99, `gap at zoom ${zoom} offset ${offsetX}/${offsetY}`);
+        }
+      }
+    }
+  }
+});
+
 console.log(`\n${checks} groups passed`);

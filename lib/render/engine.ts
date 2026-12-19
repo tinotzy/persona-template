@@ -313,6 +313,13 @@ export interface Size {
   height: number;
 }
 
+/** Per-slot framing the visitor controls (zoom + pan, in canvas fractions). */
+export interface SlotTransform {
+  zoom: number;
+  offsetX: number;
+  offsetY: number;
+}
+
 export interface FrameEnv {
   width: number;
   height: number;
@@ -326,6 +333,8 @@ export interface FrameEnv {
   seed?: string;
   /** Draw the index chip / progress chrome. */
   chrome?: boolean;
+  /** Optional per-slot zoom/pan. Pan is clamped so a photo always covers. */
+  transforms?: Array<SlotTransform | null | undefined> | null;
 }
 
 interface Pose {
@@ -386,18 +395,30 @@ export function frameAt(env: FrameEnv, time: number): Frame {
     const size = env.images[slot] ?? null;
     if (size && size.width > 0 && size.height > 0) {
       const pose = poseFor(def.motion, slot, phase, seed);
+      const own = env.transforms?.[slot] ?? null;
+      const userZoom = own ? Math.min(3, Math.max(1, own.zoom)) : 1;
       const base =
         env.fill === "fill"
           ? Math.max(W / size.width, H / size.height)
           : Math.min(W / size.width, H / size.height);
-      const scale = base * pose.zoom * zoomBoost;
+      const scale = base * pose.zoom * zoomBoost * userZoom;
       const w = size.width * scale;
       const h = size.height * scale;
+
+      // Pan can only slide inside the photo's own overflow, so a framing tweak
+      // can never expose the background — same guarantee the crop tool makes.
+      const overflowX = Math.max(0, (w - W) / 2);
+      const overflowY = Math.max(0, (h - H) / 2);
+      const clampPan = (value: number, limit: number) =>
+        Math.min(limit, Math.max(-limit, value));
+      const driftX = clampPan(pose.x * W + (own ? own.offsetX * W : 0), overflowX);
+      const driftY = clampPan(pose.y * H + (own ? own.offsetY * H : 0), overflowY);
+
       ops.push({
         kind: "image",
         slot,
-        x: (W - w) / 2 + pose.x * W + offsetX,
-        y: (H - h) / 2 + pose.y * H,
+        x: (W - w) / 2 + driftX + offsetX,
+        y: (H - h) / 2 + driftY,
         w,
         h,
         alpha: safeAlpha,

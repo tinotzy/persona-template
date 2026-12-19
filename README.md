@@ -31,12 +31,16 @@ metadata.
   credits, package variants, related templates, provenance block, copy-link and open-source
   actions, per-page SEO metadata and `CreativeWork` structured data.
 - **Photo workbench** (`#workbench` on every detail page): drop your own photos into the
-  record's published slots, replace or clear individual frames, switch Fill/Fit cropping, pick
-  one of four presets from our own render engine, play the result at the record's real runtime
-  and aspect ratio, then record the canvas to a video file (`video/mp4` where the browser
-  supports it, otherwise WebM) and save it. Everything runs on the visitor's device — no
-  upload, no server, object URLs revoked on unmount. The panel states plainly that the motion
-  comes from our preset library, not from the CapCut/Alight Motion project.
+  record's published slots, replace or clear individual frames, switch Fill/Fit cropping, frame
+  each slot individually (zoom 1–2.5×, pan X/Y — clamped to the photo's own overflow so the
+  background can never show through), scrub the timeline with the pointer or arrow keys, pick
+  one of four presets from our own render engine, choose export quality (720p / 1080p / source
+  resolution) and frame rate (30 / 60 fps), then record to a video file (`video/mp4` where the
+  browser supports it, otherwise WebM) and save it. Recording happens on an off-screen canvas at
+  the chosen resolution, so the exported file is not limited to the preview's on-screen size.
+  Everything runs on the visitor's device — no upload, no server, object URLs revoked on
+  unmount. The panel states plainly that the motion comes from our preset library, not from the
+  CapCut/Alight Motion project.
 
 ### Render engine (v1)
 `lib/render/engine.ts` is a self-contained template runtime rather than a single hard-coded
@@ -282,10 +286,11 @@ scripts/                     fetch-catalog.mjs, import-scrape.mjs,
 Executed in this workspace:
 
 - `npm install`, `npm run typecheck`, `npm run lint`, `npm run build` — all clean.
-- Pure-logic test suites: `npm run check:timeline` (9 groups), `npm run check:poster`
-  (8 groups), `npm run check:render` (10 groups — schedule tiling, easing, preset
-  determinism, frame stability, op bounds and canvas coverage, each transition kind, empty
-  slots, clamping, edge-case records, chrome/seed variation).
+- Pure-logic test suites: `npm run check:timeline` (10 groups, including the 720p/1080p/source
+  size maths), `npm run check:poster` (8 groups), `npm run check:render` (11 groups — schedule
+  tiling, easing, preset determinism, frame stability, op bounds and canvas coverage, each
+  transition kind, empty slots, clamping, edge-case records, chrome/seed variation, and
+  per-slot framing staying covered at any zoom/pan).
 - Routes render `200`: `/`, `/explore`, `/capcut`, `/alight-motion`, `/search?q=…`, `/t/166`,
   `/t/1517` (relation-only record), `/sitemap.xml`, `/robots.txt`, `/opengraph-image`.
 - Snapshot mode: `/api/templates` returns 124 records with facets; `?q=jj` → 14 matches;
@@ -315,7 +320,8 @@ Executed in this workspace:
   you.
 - Export depends on `MediaRecorder` + `canvas.captureStream`; on browsers without MP4 recording
   the file is WebM. Encoding speed is real time (a 40s clip takes ~40s), because the browser
-  records the canvas as it plays rather than encoding an offline frame queue.
+  records the canvas as it plays rather than encoding an offline frame queue. The `60 fps`
+  option only helps when the device can draw the canvas that fast.
 - The render engine's presets are ours. They are programmable and tested, but they are not a
   reimplementation of any specific CapCut / Alight Motion template.
 - Rate limiting for admin login is per serverless instance, not global.

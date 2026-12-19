@@ -1,6 +1,10 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type {
+  KeyboardEvent as ReactKeyboardEvent,
+  PointerEvent as ReactPointerEvent,
+} from "react";
 import {
   ArrowUpRight,
   Crop,
@@ -23,6 +27,7 @@ import {
   canvasSize,
   clampAspect,
   clipLengthOf,
+  sizeForShortEdge,
 } from "@/lib/editor/timeline";
 import {
   PRESETS,
@@ -34,6 +39,7 @@ import {
   transitionLabel,
   type FrameEnv,
   type PresetId,
+  type SlotTransform,
 } from "@/lib/render/engine";
 import { paintScene } from "@/lib/render/paint";
 
@@ -62,9 +68,20 @@ interface ExportResult {
   url: string;
   size: number;
   ext: string;
+  spec: string;
 }
 
+type Quality = "720" | "1080" | "source";
+
 const MAX_SLOTS = 12;
+const FRAMING = { zoom: 1, offsetX: 0, offsetY: 0 } as const;
+
+function formatClock(seconds: number): string {
+  const safe = Math.max(0, seconds);
+  const minutes = Math.floor(safe / 60);
+  const rest = safe - minutes * 60;
+  return `${minutes}:${rest.toFixed(1).padStart(4, "0")}`;
+}
 const MAX_BYTES = 25 * 1024 * 1024;
 const MIME_CANDIDATES = [
   'video/mp4;codecs="avc1.42E01E"',
@@ -108,6 +125,10 @@ export function TemplateEditor({
   const [presetId, setPresetId] = useState<PresetId>(() =>
     presetFor(templateId, slotCount),
   );
+  const [transforms, setTransforms] = useState<Array<SlotTransform | null>>([]);
+  const [timeS, setTimeS] = useState(0);
+  const [quality, setQuality] = useState<Quality>("1080");
+  const [fps, setFps] = useState<30 | 60>(30);
   const [dragging, setDragging] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [exporting, setExporting] = useState(false);
@@ -132,16 +153,25 @@ export function TemplateEditor({
     [clipLength, presetId, total],
   );
   const planSummary = describePlan(plan);
+  const qualityEdge =
+    quality === "source"
+      ? Math.min(2160, Math.max(480, Math.min(width ?? 1080, height ?? 1080)))
+      : Number(quality);
+  const exportSize = sizeForShortEdge(aspect, qualityEdge);
 
-  const stateRef = useRef({ photos, fit });
-  stateRef.current = { photos, fit };
+  const stateRef = useRef({ photos, fit, transforms });
+  stateRef.current = { photos, fit, transforms };
+  const timeUiRef = useRef(0);
 
   /* ------------------------------------------------------------- rendering */
 
   const drawFrame = useCallback(
     (ctx: CanvasRenderingContext2D, time: number) => {
-      const { width: W, height: H } = size;
-      const { photos: list, fit: mode } = stateRef.current;
+      // Size comes from the canvas itself so the same painter can draw the
+      // on-screen preview and an off-screen export at any resolution.
+      const W = ctx.canvas.width;
+      const H = ctx.canvas.height;
+      const { photos: list, fit: mode, transforms: framing } = stateRef.current;
       const filled = list.filter(Boolean) as SlotPhoto[];
 
       ctx.save();
@@ -179,6 +209,7 @@ export function TemplateEditor({
         images,
         presetId,
         seed: templateId,
+        transforms: framing,
       };
       const frame = frameAt(env, time);
       paintScene(
@@ -187,21 +218,34 @@ export function TemplateEditor({
         Array.from({ length: total }, (_, index) => list[index]?.image ?? null),
       );
     },
-    [clipLength, presetId, size, templateId, total],
+    // `transforms` is read through the ref, but changing it must invalidate
+    // this callback so the still frame repaints after a framing tweak.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [clipLength, presetId, templateId, total, transforms],
+  );
+
+  const showTime = useCallback(
+    (time: number) => {
+      const canvas = canvasRef.current;
+      const ctx = canvas?.getContext("2d");
+      const clamped = Math.min(clipLength, Math.max(0, time));
+      elapsedRef.current = clamped;
+      timeUiRef.current = clamped;
+      setTimeS(clamped);
+      if (ctx) drawFrame(ctx, Math.min(clipLength - 0.001, clamped));
+      if (barRef.current) {
+        barRef.current.style.width = `${Math.round((clamped / clipLength) * 100)}%`;
+      }
+    },
+    [clipLength, drawFrame],
   );
 
   const renderStatic = useCallback(
     (index: number) => {
-      const canvas = canvasRef.current;
-      const ctx = canvas?.getContext("2d");
-      if (!canvas || !ctx) return;
       const per = clipLength / total;
-      drawFrame(ctx, Math.min(clipLength - 0.001, index * per + per * 0.35));
-      if (barRef.current) {
-        barRef.current.style.width = `${Math.round((index / total) * 100)}%`;
-      }
+      showTime(Math.min(clipLength - 0.001, index * per + per * 0.35));
     },
-    [clipLength, drawFrame, total],
+    [clipLength, showTime, total],
   );
 
   useEffect(() => {
@@ -223,6 +267,10 @@ export function TemplateEditor({
       if (ctx) drawFrame(ctx, elapsed);
       if (barRef.current) {
         barRef.current.style.width = `${Math.round((elapsed / clipLength) * 100)}%`;
+      }
+      if (Math.abs(elapsed - timeUiRef.current) > 0.08) {
+        timeUiRef.current = elapsed;
+        setTimeS(elapsed);
       }
       setActive((current) => {
         const next = Math.min(total - 1, Math.floor(elapsed / per));
@@ -247,6 +295,51 @@ export function TemplateEditor({
   }, []);
 
   /* ---------------------------------------------------------------- photos */
+
+  const activeFraming = transforms[active] ?? FRAMING;
+
+  const patchFraming = (patch: Partial<SlotTransform>) => {
+    setTransforms((current) => {
+      const next = [...current];
+      next[active] = { ...(next[active] ?? FRAMING), ...patch };
+      return next;
+    });
+    setResult(null);
+  };
+
+  const resetFraming = () => {
+    setTransforms((current) => {
+      const next = [...current];
+      next[active] = null;
+      return next;
+    });
+    setResult(null);
+  };
+
+  const scrubTo = (clientX: number, element: HTMLElement) => {
+    const rect = element.getBoundingClientRect();
+    const ratio = rect.width > 0 ? (clientX - rect.left) / rect.width : 0;
+    setPlaying(false);
+    showTime(Math.min(1, Math.max(0, ratio)) * clipLength);
+  };
+
+  const startScrub = (event: ReactPointerEvent<HTMLDivElement>) => {
+    event.currentTarget.setPointerCapture(event.pointerId);
+    scrubTo(event.clientX, event.currentTarget);
+  };
+
+  const moveScrub = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (event.buttons !== 1) return;
+    scrubTo(event.clientX, event.currentTarget);
+  };
+
+  const keyScrub = (event: ReactKeyboardEvent<HTMLDivElement>) => {
+    if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+    event.preventDefault();
+    const step = event.shiftKey ? 1 : 0.2;
+    setPlaying(false);
+    showTime(elapsedRef.current + (event.key === "ArrowRight" ? step : -step));
+  };
 
   const openPicker = (index: number | null) => {
     targetRef.current = index;
@@ -360,8 +453,7 @@ export function TemplateEditor({
   };
 
   const exportVideo = async () => {
-    const canvas = canvasRef.current;
-    if (!canvas || photos.filter(Boolean).length === 0) return;
+    if (photos.filter(Boolean).length === 0) return;
 
     const mime = pickMime();
     if (!mime) {
@@ -381,11 +473,28 @@ export function TemplateEditor({
     }
     setResult(null);
 
+    const qualityEdge =
+      quality === "source"
+        ? Math.min(2160, Math.max(480, Math.min(width ?? 1080, height ?? 1080)))
+        : Number(quality);
+    const outSize = sizeForShortEdge(aspect, qualityEdge);
+    const spec = `${outSize.width}×${outSize.height} · ${fps} fps`;
+
     try {
-      const stream = canvas.captureStream(30);
+      const out = document.createElement("canvas");
+      out.width = outSize.width;
+      out.height = outSize.height;
+      const octx = out.getContext("2d");
+      if (!octx) {
+        setExportError("Could not create the export canvas in this browser.");
+        setExporting(false);
+        return;
+      }
+
+      const stream = out.captureStream(fps);
       const recorder = new MediaRecorder(stream, {
         mimeType: mime,
-        videoBitsPerSecond: 6_000_000,
+        videoBitsPerSecond: Math.round(outSize.width * outSize.height * fps * 0.09),
       });
       recorderRef.current = recorder;
       const chunks: BlobPart[] = [];
@@ -404,8 +513,7 @@ export function TemplateEditor({
         const step = (now: number) => {
           const time = (now - startTime) / 1000;
           if (time >= clipLength) {
-            const ctx = canvas.getContext("2d");
-            if (ctx) drawFrame(ctx, clipLength - 0.02);
+            drawFrame(octx, clipLength - 0.02);
             resolve();
             return;
           }
@@ -413,8 +521,7 @@ export function TemplateEditor({
             resolve();
             return;
           }
-          const ctx = canvas.getContext("2d");
-          if (ctx) drawFrame(ctx, time);
+          drawFrame(octx, time);
           const pct = Math.round(Math.min(0.99, time / clipLength) * 100);
           if (pct !== lastPctRef.current) {
             lastPctRef.current = pct;
@@ -445,7 +552,12 @@ export function TemplateEditor({
 
       const url = URL.createObjectURL(blob);
       resultUrlRef.current = url;
-      setResult({ url, size: blob.size, ext: mime.includes("mp4") ? "mp4" : "webm" });
+      setResult({
+        url,
+        size: blob.size,
+        ext: mime.includes("mp4") ? "mp4" : "webm",
+        spec,
+      });
       setExportProgress(1);
       elapsedRef.current = 0;
       setPlaying(false);
@@ -599,8 +711,25 @@ export function TemplateEditor({
             ) : null}
           </div>
 
-          <div className="mt-2 h-2 border-[3px] border-ink bg-paper">
-            <div ref={barRef} className="h-full bg-ink" style={{ width: "0%" }} />
+          <div className="mt-2 flex items-center gap-2">
+            <div
+              role="slider"
+              tabIndex={0}
+              aria-label="Timeline position"
+              aria-valuemin={0}
+              aria-valuemax={Math.round(clipLength * 10) / 10}
+              aria-valuenow={Math.round(timeS * 10) / 10}
+              aria-valuetext={`${formatClock(timeS)} of ${formatClock(clipLength)}`}
+              onPointerDown={startScrub}
+              onPointerMove={moveScrub}
+              onKeyDown={keyScrub}
+              className="relative h-4 flex-1 cursor-pointer touch-none border-[3px] border-ink bg-paper focus:outline focus:outline-2 focus:outline-offset-2 focus:outline-ink"
+            >
+              <div ref={barRef} className="h-full bg-ink" style={{ width: "0%" }} />
+            </div>
+            <span className="font-mono text-[9px] tabular-nums text-ink/70">
+              {formatClock(timeS)}/{formatClock(clipLength)}
+            </span>
           </div>
 
           <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
@@ -678,6 +807,53 @@ export function TemplateEditor({
             ))}
           </ul>
 
+          <div className="mt-3 border-[3px] border-ink bg-paper-dim px-2.5 py-2">
+            <div className="flex items-center justify-between gap-2">
+              <p className="font-mono text-[9px] font-bold uppercase tracking-[0.16em]">
+                Framing · slot {active + 1}
+              </p>
+              <button
+                type="button"
+                onClick={resetFraming}
+                className="font-mono text-[9px] uppercase tracking-[0.1em] underline decoration-2 underline-offset-2"
+              >
+                Reset
+              </button>
+            </div>
+            {photos[active] ? (
+              <div className="mt-1.5 space-y-1.5">
+                {([
+                  ["Zoom", "zoom", 1, 2.5],
+                  ["X", "offsetX", -0.5, 0.5],
+                  ["Y", "offsetY", -0.5, 0.5],
+                ] as const).map(([label, key, min, max]) => (
+                  <label key={key} className="flex items-center gap-2">
+                    <span className="w-9 font-mono text-[9px] uppercase tracking-[0.1em]">
+                      {label}
+                    </span>
+                    <input
+                      type="range"
+                      min={min}
+                      max={max}
+                      step={0.01}
+                      value={activeFraming[key]}
+                      onChange={(event) => patchFraming({ [key]: Number(event.target.value) })}
+                      aria-label={`${label} for slot ${active + 1}`}
+                      className="h-2 flex-1 cursor-pointer accent-[#151515]"
+                    />
+                    <span className="w-9 text-right font-mono text-[9px] tabular-nums text-ink/60">
+                      {activeFraming[key].toFixed(2)}
+                    </span>
+                  </label>
+                ))}
+              </div>
+            ) : (
+              <p className="mt-1.5 font-mono text-[9px] uppercase tracking-[0.1em] text-ink/60">
+                Add a photo to this slot to frame it.
+              </p>
+            )}
+          </div>
+
           {error ? (
             <p
               role="alert"
@@ -727,6 +903,54 @@ export function TemplateEditor({
             </p>
           </div>
 
+          <div className="mt-3 border-[3px] border-ink px-2.5 py-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-1.5">
+                <span className="font-mono text-[9px] uppercase tracking-[0.14em]">Res</span>
+                {(["720", "1080", "source"] as const).map((option) => (
+                  <button
+                    key={option}
+                    type="button"
+                    aria-pressed={quality === option}
+                    onClick={() => {
+                      setQuality(option);
+                      setResult(null);
+                    }}
+                    className={cn(
+                      "border-2 border-ink px-1.5 py-0.5 font-mono text-[9px] font-bold uppercase",
+                      quality === option ? "bg-ink text-paper" : "bg-paper",
+                    )}
+                  >
+                    {option === "source" ? "Asli" : `${option}p`}
+                  </button>
+                ))}
+              </div>
+              <div className="flex items-center gap-1.5">
+                <span className="font-mono text-[9px] uppercase tracking-[0.14em]">FPS</span>
+                {([30, 60] as const).map((option) => (
+                  <button
+                    key={option}
+                    type="button"
+                    aria-pressed={fps === option}
+                    onClick={() => {
+                      setFps(option);
+                      setResult(null);
+                    }}
+                    className={cn(
+                      "border-2 border-ink px-1.5 py-0.5 font-mono text-[9px] font-bold uppercase",
+                      fps === option ? "bg-ink text-paper" : "bg-paper",
+                    )}
+                  >
+                    {option}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <p className="mt-1 font-mono text-[9px] uppercase tracking-[0.1em] text-ink/60">
+              {exportSize.width}×{exportSize.height} · {fps} fps · MP4 (WebM fallback)
+            </p>
+          </div>
+
           <button
             type="button"
             onClick={exportVideo}
@@ -765,6 +989,9 @@ export function TemplateEditor({
               </a>
               <p className="mt-1.5 font-mono text-[9px] uppercase tracking-[0.1em] text-ink/70">
                 {presetById(presetId).name} · {total} slots · {clipLength.toFixed(1)}s · {fit} crop
+              </p>
+              <p className="mt-0.5 font-mono text-[9px] uppercase tracking-[0.1em] text-ink/70">
+                {result.spec} · {quality === "source" ? "source resolution" : quality === "1080" ? "1080p" : "720p"}
               </p>
             </div>
           ) : null}

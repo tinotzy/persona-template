@@ -1,1 +1,259 @@
-# persona-template
+# PERSONA TEMPLATE
+
+**A CapCut template & Alight Motion preset index — Neo-Brutalist, data-first, built by TinoXD.**
+
+Persona Template is a template discovery platform for editors: a real catalog of CapCut
+templates and Alight Motion presets with published metadata (ratio, dimensions, duration,
+photo slots, creator, song, package variants, related projects), WebP covers and MP4
+previews. It is an independent index — it never rehosts templates and never invents
+metadata.
+
+- Production stack: Next.js 15 (App Router) · TypeScript · Tailwind CSS · GSAP + ScrollTrigger · Lucide
+- Deploy target: Vercel
+- Repository: <https://github.com/tinotzy/persona-template>
+- Developer: **TinoXD**
+
+---
+
+## 1. What is implemented
+
+### Discovery
+- **Home page**: editorial Neo-Brutalist hero, curated "Editor's picks", "Fresh in the index",
+  per-application collections, how-it-works strip and a data-provenance panel.
+- **Catalog** (`/explore`, `/capcut`, `/alight-motion`, `/search`): search by title, creator
+  handle, song or template ID; filter by application, aspect ratio, duration bucket and photo
+  slot bucket; five sorts; faceted counts; infinite scroll plus an explicit "load more";
+  loading skeletons, empty state, error state with retry and a "random pick" action.
+  Filter state is mirrored into the URL so any view is shareable.
+- **Detail page** (`/t/[id]`): cover ⇄ MP4 preview switch, full spec sheet (ID, app, ratio,
+  dimensions, duration, slots, tier, package, preview availability), creator credit, song
+  credits, package variants, related templates, provenance block, copy-link and open-source
+  actions, per-page SEO metadata and `CreativeWork` structured data.
+- **Search palette**: `⌘K` / `Ctrl+K` / `/` opens an API-backed quick search with keyboard
+  navigation.
+
+### Experience
+- Neo-Brutalist design system: 3px ink outlines, hard offset shadows, Archivo Black display
+  type, Space Grotesk UI type, Space Mono labels, warm-white/yellow/blue/coral/green palette.
+- GSAP + ScrollTrigger motion: hero entrance, word-mask text reveal, staggered cards,
+  scroll reveals, hard-shadow press/hover states, skeleton shimmer. All animation is wrapped
+  in `gsap.matchMedia("(prefers-reduced-motion: no-preference)")` and additionally disabled in
+  CSS, so reduced-motion users get the static layout.
+- Responsive from 320px phones to wide desktops: no horizontal overflow, ≥40px touch targets,
+  single-column hero, 2-up mobile catalog grid, collapsible filter drawer, full-screen mobile nav.
+
+### Operations
+- **Admin desk** (`/admin`) with real authentication, catalog statistics computed from loaded
+  records, aspect-ratio distribution, featured/hidden controls, import and reset, cache refresh.
+- Public JSON API: `GET /api/templates`, `GET /api/templates/[id]`.
+- `sitemap.xml`, `robots.txt`, Open Graph image route, security headers.
+
+---
+
+## 2. Quick start
+
+```bash
+npm install
+npm run dev          # http://localhost:3000
+```
+
+The repository ships with a bundled catalog snapshot in `data/source`, so the site runs with
+**zero configuration and zero network access**.
+
+Quality gates used before delivery:
+
+```bash
+npm run typecheck    # tsc --noEmit
+npm run lint         # next lint
+npm run build        # production build
+```
+
+---
+
+## 3. Data architecture
+
+The data layer is deliberately separated from the UI:
+
+```
+data/
+  editorial.json          curated picks + hero specimen (selection only, no metadata)
+  source/
+    templates.json        verbatim /api/templates records (the catalog)
+    details.json          verbatim /api/t/{id} records (creator, songs, related, author)
+    meta.json             provenance: upstream, capture time, counts, notes
+lib/data/
+  types.ts                raw + normalized models
+  normalize.ts            defensive normalisation (missing stays missing)
+  snapshot.ts             bundled snapshot loader (server-only)
+  live.ts                 optional upstream proxy with timeouts + in-memory cache
+  overrides.ts            admin persistence (Vercel Blob / local file / read-only)
+  dataset.ts              assembly, relations, detail merge, statistics, caching
+  query.ts                pure search / filter / facet / sort / pagination engine
+  validate.ts             import validation
+  pages.ts                server-side page query helper
+```
+
+### The normalized model
+
+Raw upstream fields are mapped onto one `Template` type. Unknown, empty or unusable values
+become `null` — never a placeholder string, never a guess. The UI renders those explicitly
+("Not published", "creator n/a"). Covers and previews resolve to the documented upstream
+endpoints (`/api/t/{id}/cover.webp`, `/api/t/{id}/preview.mp4`).
+
+Detail payloads are merged over catalog records field-by-field, and any `related` record that
+the catalog has not seen yet is promoted into the index. That is why the bundled 83 captured
+records expand to **124 usable records** at runtime without inventing anything.
+
+### Three data modes
+
+| Mode | Selected by | Behaviour |
+| --- | --- | --- |
+| `snapshot` | default | Reads `data/source`. Fully static-friendly, no network. |
+| `live` | `PERSONA_DATA_SOURCE=live` | Proxies the upstream public API at request time (paginated, 9s timeout, 5-minute in-process cache). Falls back to the snapshot with a visible notice if upstream is unreachable. |
+| `store` | admin import | Uses a dataset imported through the admin desk, persisted in the configured store. |
+
+Statistics never mix sources: every count on the site is derived from the records actually
+loaded.
+
+### Refreshing the catalog
+
+Two supported paths, both dependency-free:
+
+```bash
+# A. direct from the public API
+node scripts/fetch-catalog.mjs                        # catalog → data/source
+node scripts/fetch-catalog.mjs --details 24           # + 24 detail payloads
+node scripts/fetch-catalog.mjs --app capcut --limit 60
+
+# B. from scrape.py output (JSON or CSV)
+python3 scrape.py --out output
+node scripts/import-scrape.mjs output                 # writes data/source/*
+```
+
+The import script accepts `templates.json`, `details.json` **or** `templates.csv`
+(scrape.py's merged rows are mapped back onto API field names), validates IDs, de-duplicates
+and writes provenance into `meta.json`. The admin desk accepts the same JSON through the
+browser.
+
+### Honest data notes
+
+- CapCut is complete for the upstream index captured on 2026-12-19: **21 of 21**.
+- Alight Motion holds **62 of 443** upstream records; related-record expansion adds more at load.
+- The upstream API publishes **no publish dates and no view counts**. Therefore "newest" and
+  "most popular" sorting are intentionally absent, and the home page labels its newest slice
+  as a capture window rather than a trend ranking.
+- Missing creator/song/dimension data is displayed as missing — the platform never fills gaps.
+
+---
+
+## 4. Environment variables
+
+Copy `.env.example` to `.env.local`. Everything is optional for running the site.
+
+| Variable | Required | Purpose |
+| --- | --- | --- |
+| `PERSONA_DATA_SOURCE` | no | `snapshot` (default) or `live`. |
+| `PERSONA_UPSTREAM` | no | Override the upstream base URL (default `https://templateviral.web.id`). |
+| `NEXT_PUBLIC_SITE_URL` | no | Canonical origin for metadata, sitemap and OG images. On Vercel this falls back to `VERCEL_PROJECT_PRODUCTION_URL`. |
+| `ADMIN_PASSWORD` | admin | Enables the admin desk. Without it (and a secret) admin stays locked. |
+| `ADMIN_SESSION_SECRET` | admin | HMAC key for the session cookie (`openssl rand -hex 32`). |
+| `BLOB_READ_WRITE_TOKEN` | no | Enables persistent admin edits/imports on Vercel. |
+
+---
+
+## 5. Admin desk & security
+
+- Authentication is a **signed HttpOnly cookie** (`persona_admin_session`), HMAC-SHA256 over a
+  JSON payload with an 8-hour expiry, verified in middleware (Web Crypto, edge-safe) and again
+  in server components. Passwords are compared as SHA-256 digests using a timing-safe compare.
+- `/admin/login` is the only public admin route; `/admin/*` redirects to it, `/api/admin/*`
+  answers `401`. The login endpoint is rate limited per instance (8 attempts / 10 minutes).
+- If `ADMIN_PASSWORD` or `ADMIN_SESSION_SECRET` is missing, admin is **disabled** with an
+  explicit message — there is no fallback password and no demo backdoor.
+- Admin writes go through a store adapter:
+  - `blob` — Vercel Blob (`BLOB_READ_WRITE_TOKEN`), the production path.
+  - `file` — `./.data/overrides.json`, development only.
+  - `readonly` — serverless without Blob: reads still work, writes return `503` with guidance.
+- Imported records are validated (shape, IDs, 5,000-record ceiling, prototype-key rejection)
+  before they are persisted.
+- JSON-LD blocks are escaped, so a hostile title inside an imported dataset cannot break out of
+  the script element.
+
+---
+
+## 6. Deploying to Vercel
+
+1. Import the repository into Vercel (framework auto-detected as Next.js).
+2. Leave the data source on `snapshot` for a zero-config deploy, or set
+   `PERSONA_DATA_SOURCE=live` to proxy the upstream catalog.
+3. Set `ADMIN_PASSWORD` + `ADMIN_SESSION_SECRET` if the admin desk is required.
+4. Create a public Vercel Blob store and set `BLOB_READ_WRITE_TOKEN` so admin edits persist
+   across deployments.
+5. Set `NEXT_PUBLIC_SITE_URL` to the production domain.
+
+Notes for serverless:
+
+- Nothing depends on a persistent local filesystem: media is loaded by the browser directly
+  from the upstream endpoints, and dataset state lives in the bundle or in Blob.
+- `vercel.json` pins the `sin1` region, which suits the Indonesian audience of the source index.
+
+---
+
+## 7. Project structure
+
+```
+app/
+  layout.tsx                 fonts, header/footer, metadata
+  page.tsx                   homepage
+  explore/ capcut/ alight-motion/ search/   catalog surfaces
+  t/[id]/                    template detail (+ loading skeleton)
+  admin/login, admin/(desk)/ overview, templates, import
+  api/templates(.id)         public JSON API
+  api/admin/*                login, logout, overrides, import, reset, refresh
+  sitemap.ts robots.ts opengraph-image.tsx icon.svg error.tsx not-found.tsx
+components/
+  site/                      header (mobile nav, ⌘K), footer, logo
+  search/                    command palette
+  templates/                 cards, cover with fallback, media switch, catalog browser
+  home/                      hero, ticker, app panels, how-it-works
+  admin/                     login, nav, toggles, import, refresh
+  motion/                    GSAP provider + split text
+  ui/                        section heading, skeletons, copy link, action link
+lib/                         data layer, auth, formatting, branding
+data/                        bundled snapshot + editorial selection
+scripts/                     fetch-catalog.mjs, import-scrape.mjs
+```
+
+---
+
+## 8. Verified behaviour
+
+Executed in this workspace:
+
+- `npm install`, `npm run typecheck`, `npm run lint`, `npm run build` — all clean.
+- Routes render `200`: `/`, `/explore`, `/capcut`, `/alight-motion`, `/search?q=…`, `/t/166`,
+  `/t/1517` (relation-only record), `/sitemap.xml`, `/robots.txt`, `/opengraph-image`.
+- `/api/templates` returns 124 records with facets; `?q=jj` → 14 matches; `?app=capcut&duration=15-30`
+  → 13; unknown ID → `404`.
+- Filtering/sorting/pagination, empty states and the random action are exercised through the API.
+- Admin: wrong password → `401`; correct password → signed cookie; `/admin` renders statistics;
+  featured toggle persists to `.data/overrides.json` and changes `/api/templates?featured=1`
+  from 8 to 7; invalid import → `422`; valid import switches the site to 2 records; reset restores
+  the snapshot (124 records / 8 picks); unauthenticated admin API → `401`.
+- Unknown template IDs render the custom 404 UI with `noindex` (Next streaming responses keep a
+  200 status while still returning the not-found document).
+
+## 9. Limitations, stated plainly
+
+- Covers and MP4 previews are streamed from the upstream index. If the source removes a file,
+  the UI shows its fallback tile / "preview did not load" state rather than pretending.
+- Popularity, view counts and publish dates do not exist upstream, so they are not displayed or
+  sortable.
+- Rate limiting for admin login is per serverless instance, not global.
+- The bundled Alight Motion snapshot is partial (62 of 443) — refresh with the scripts above for
+  the full index.
+
+---
+
+© 2026 Persona Template — developed by **TinoXD**. Independent project; not affiliated with
+CapCut, ByteDance or Alight Motion. Template credit belongs to the original creators.

@@ -15,7 +15,7 @@ import {
 import { SectionHeading } from "@/components/ui/section-heading";
 import { CopyLink } from "@/components/ui/copy-link";
 import { DetailMedia } from "@/components/templates/detail-media";
-import { SlotPlanner } from "@/components/templates/slot-planner";
+import { TemplateEditor } from "@/components/templates/template-editor";
 import { AppTag, TemplateCard } from "@/components/templates/template-card";
 import { getDataset, getRelatedTemplates, getTemplateById } from "@/lib/data/dataset";
 import { jsonLdScript } from "@/lib/json-ld";
@@ -339,9 +339,9 @@ export default async function TemplateDetailPage({ params }: PageProps) {
                 </a>
                 <CopyLink url={absoluteUrl(`/t/${template.id}`)} label="Copy link" />
               </div>
-              <a href="#slots" className="btn btn-blue mt-2 w-full">
+              <a href="#workbench" className="btn btn-blue mt-2 w-full">
                 <Images className="h-3.5 w-3.5" strokeWidth={3} />
-                Fill the slots with your photos
+                Make it yours
               </a>
               <p className="mt-3 text-xs leading-relaxed text-paper/60">
                 Persona Template indexes this record; the template itself lives on
@@ -428,19 +428,19 @@ export default async function TemplateDetailPage({ params }: PageProps) {
         </aside>
       </div>
 
-      {/* ------------------------------------------------------------------ slots */}
-      <section id="slots" className="shell mt-16 scroll-mt-24">
+      {/* ------------------------------------------------------------------ editor */}
+      <section id="workbench" className="shell mt-16 scroll-mt-24">
         <SectionHeading
           index="✦"
-          title="Fill the slots"
+          title="Make it yours"
           description={
             template.slots === null
-              ? `This record does not publish a slot count. Drop photos to plan up to 12 frames at ${template.ratio ?? "the source ratio"} — the preview stays in your browser.`
-              : `Drop your own photos into the ${template.slots} published slots to check order and pacing at ${template.ratio ?? "the source ratio"}. Rendering still happens in ${appName}.`
+              ? `This record does not publish a slot count. Drop your photos to build up to 12 frames at ${template.ratio ?? "the source ratio"}, preview the pacing and export a clip — all in your browser.`
+              : `Drop your photos into the ${template.slots} published slots, play the pacing at ${template.ratio ?? "the source ratio"} and export a clip. Rendering happens on your device, not ours.`
           }
         />
         <div className="mt-6">
-          <SlotPlanner
+          <TemplateEditor
             templateId={template.id}
             slotCount={template.slots}
             ratio={template.ratio}

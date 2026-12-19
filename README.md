@@ -30,6 +30,11 @@ metadata.
   dimensions, duration, slots, tier, package, preview availability), creator credit, song
   credits, package variants, related templates, provenance block, copy-link and open-source
   actions, per-page SEO metadata and `CreativeWork` structured data.
+- **Slot planner** (`#slots` on every detail page): drop your own photos into the record's
+  published slots, replace individual frames, play the order at the template's real runtime,
+  and check pacing inside the actual aspect ratio. Photos are read with object URLs and never
+  leave the browser. It is explicitly a planning board — Persona Template does not own the
+  CapCut/Alight Motion project file and therefore cannot render the final video.
 - **Search palette**: `⌘K` / `Ctrl+K` / `/` opens an API-backed quick search with keyboard
   navigation.
 
@@ -268,6 +273,9 @@ Executed in this workspace:
   the UI shows its fallback tile / "preview did not load" state rather than pretending.
 - Popularity, view counts and publish dates do not exist upstream, so they are not displayed or
   sortable.
+- The slot planner previews *your* photos in the published frames; it does not composite the
+  template's transitions or export video. That render only exists inside CapCut / Alight Motion,
+  which is where the "open original" action sends you.
 - Rate limiting for admin login is per serverless instance, not global.
 - The bundled Alight Motion snapshot is partial (62 of 443) — refresh with the scripts above for
   the full index.

@@ -448,6 +448,7 @@ export default async function TemplateDetailPage({ params }: PageProps) {
             height={template.height}
             durationS={template.durationS}
             appLabel={appName}
+            sourceEditorUrl={template.pageUrl}
           />
         </div>
       </section>

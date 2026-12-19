@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
+  ArrowUpRight,
   Crop,
   Download,
   ImagePlus,
@@ -33,6 +34,7 @@ interface TemplateEditorProps {
   height: number | null;
   durationS: number | null;
   appLabel: string;
+  sourceEditorUrl: string;
 }
 
 interface SlotPhoto {
@@ -81,6 +83,7 @@ export function TemplateEditor({
   height,
   durationS,
   appLabel,
+  sourceEditorUrl,
 }: TemplateEditorProps) {
   const total = Math.max(1, Math.min(MAX_SLOTS, slotCount ?? MAX_SLOTS));
   const aspect = clampAspect(aspectOf(width, height, ratio));
@@ -738,6 +741,18 @@ export function TemplateEditor({
             </p>
             <p className="mt-2 font-mono text-[9px] uppercase tracking-[0.12em] text-ink/70">
               Record #{templateId} · {playing ? "playing" : exporting ? "recording" : "idle"}
+            </p>
+            <a
+              href={sourceEditorUrl}
+              target="_blank"
+              rel="noreferrer noopener"
+              className="btn btn-sm btn-paper mt-2.5 w-full"
+            >
+              <ArrowUpRight className="h-3.5 w-3.5" strokeWidth={3} />
+              Open the real editor on the source
+            </a>
+            <p className="mt-1 font-mono text-[9px] uppercase leading-relaxed tracking-[0.1em] text-ink/70">
+              Real transitions + HD render happen there, with the same photo slots.
             </p>
           </div>
         </div>

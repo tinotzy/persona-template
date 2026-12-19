@@ -61,26 +61,63 @@ export async function fetchLiveCatalog(): Promise<{ items: RawRecord[]; total: n
   const items: RawRecord[] = [];
   const seen = new Set<string>();
   let total: number | null = null;
-  let offset = 0;
 
-  for (let page = 0; page < MAX_PAGES; page += 1) {
-    const url = `${UPSTREAM}/api/templates?kind=all&limit=${PAGE_SIZE}&offset=${offset}`;
-    const data = await requestJson<CatalogPage>(url);
-    const batch = Array.isArray(data.items) ? data.items : [];
-    if (typeof data.counts?.all === "number") total = data.counts.all;
-
-    for (const record of batch) {
-      const id = record && (typeof record.id === "string" || typeof record.id === "number") ? String(record.id) : null;
+  const collect = (batch: unknown) => {
+    if (!Array.isArray(batch)) return 0;
+    let added = 0;
+    for (const record of batch as RawRecord[]) {
+      const id =
+        record && (typeof record.id === "string" || typeof record.id === "number")
+          ? String(record.id)
+          : null;
       if (!id || seen.has(id)) continue;
       seen.add(id);
       items.push(record);
+      added += 1;
     }
+    return added;
+  };
 
-    const next = data.next;
-    if (!batch.length || next === null || next === undefined) break;
-    const nextOffset = Number(next);
-    if (!Number.isFinite(nextOffset) || nextOffset <= offset) break;
-    offset = nextOffset;
+  const pageUrl = (offset: number) =>
+    `${UPSTREAM}/api/templates?kind=all&limit=${PAGE_SIZE}&offset=${offset}`;
+
+  const first = await requestJson<CatalogPage>(pageUrl(0));
+  if (typeof first.counts?.all === "number") total = first.counts.all;
+  collect(first.items);
+
+  const ceiling = Math.min(
+    (total ?? PAGE_SIZE * MAX_PAGES) + PAGE_SIZE,
+    PAGE_SIZE * MAX_PAGES,
+  );
+
+  if (total !== null && total > PAGE_SIZE) {
+    // `counts.all` already told us the size, so the remaining pages can be
+    // fetched together instead of one cursor hop at a time.
+    const offsets: number[] = [];
+    for (let offset = PAGE_SIZE; offset < ceiling; offset += PAGE_SIZE) offsets.push(offset);
+
+    const pages = await Promise.all(
+      offsets.map((offset) =>
+        requestJson<CatalogPage>(pageUrl(offset)).catch(() => null),
+      ),
+    );
+    for (const page of pages) {
+      if (!page) continue;
+      if (total === null && typeof page.counts?.all === "number") total = page.counts.all;
+      collect(page.items);
+    }
+  } else {
+    // No total published: follow the `next` cursor sequentially.
+    let offset = Number(first.next);
+    for (let page = 1; page < MAX_PAGES; page += 1) {
+      if (!Number.isFinite(offset) || offset <= 0 || offset >= ceiling) break;
+      const data = await requestJson<CatalogPage>(pageUrl(offset));
+      const added = collect(data.items);
+      if (typeof data.counts?.all === "number" && total === null) total = data.counts.all;
+      const next = Number(data.next);
+      if (!added || !Number.isFinite(next) || next <= offset) break;
+      offset = next;
+    }
   }
 
   if (items.length === 0) throw new Error("upstream returned an empty catalog");

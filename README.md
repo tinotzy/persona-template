@@ -8,8 +8,9 @@ photo slots, creator, song, package variants, related projects), WebP covers and
 previews. It is an independent index — it never rehosts templates and never invents
 metadata.
 
+- **Live:** <https://persona-template-beta.vercel.app>
 - Production stack: Next.js 15 (App Router) · TypeScript · Tailwind CSS · GSAP + ScrollTrigger · Lucide
-- Deploy target: Vercel
+- Deploy target: Vercel (project `persona-template`, region `sin1`)
 - Repository: <https://github.com/tinotzy/persona-template>
 - Developer: **TinoXD**
 
@@ -182,6 +183,24 @@ Copy `.env.example` to `.env.local`. Everything is optional for running the site
 ---
 
 ## 6. Deploying to Vercel
+
+Current production deployment:
+
+| | |
+| --- | --- |
+| Project | `persona-template` (`prj_QCmitmOJxAR80epnCSLP6X0iLNgC`) |
+| Production URL | <https://persona-template-beta.vercel.app> |
+| Region | `sin1` (pinned in `vercel.json`) |
+| Environment | `ADMIN_PASSWORD`, `ADMIN_SESSION_SECRET` (encrypted), `NEXT_PUBLIC_SITE_URL` |
+
+> `persona-template.vercel.app` is owned by an unrelated account, so Vercel assigned the
+> `-beta` domain. `NEXT_PUBLIC_SITE_URL` must match the real production domain, otherwise
+> canonicals, the sitemap and the OG image URL point at a stranger's site.
+>
+> Git auto-deploy is disabled on this project: pushing to the branch does **not** ship by
+> itself. Create a deployment from the branch (or run `vercel --prod`) after each push.
+
+First-time setup:
 
 1. Import the repository into Vercel (framework auto-detected as Next.js).
 2. Leave the data source on `snapshot` for a zero-config deploy, or set

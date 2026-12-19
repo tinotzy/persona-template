@@ -16,6 +16,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: absoluteUrl("/capcut"), lastModified, changeFrequency: "daily", priority: 0.8 },
     { url: absoluteUrl("/alight-motion"), lastModified, changeFrequency: "daily", priority: 0.8 },
     { url: absoluteUrl("/search"), lastModified, changeFrequency: "weekly", priority: 0.4 },
+    { url: absoluteUrl("/from-link"), lastModified, changeFrequency: "monthly", priority: 0.6 },
   ];
 
   const templateRoutes: MetadataRoute.Sitemap = catalog.map((template) => ({

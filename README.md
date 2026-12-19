@@ -62,6 +62,15 @@ effect:
   `frameAt` + `paintScene`, so what you watch is what gets encoded, down to the frame.
 - **Search palette**: `⌘K` / `Ctrl+K` / `/` opens an API-backed quick search with keyboard
   navigation.
+- **Build from a link** (`/from-link`, `GET /api/link?url=…`): paste a CapCut template link, an
+  Alight Motion preset link, or a TikTok / YouTube video. The server reads only what the page
+  publishes publicly — Open Graph tags, JSON-LD `VideoObject`, or the platform's oEmbed
+  endpoint — and returns a draft record (title, cover, preview MP4, dimensions, duration, and
+  any template link found in the caption). Fields nobody publishes stay empty: the photo-slot
+  count and the runtime are yours to set, and the notes say so. The draft opens straight into
+  the same workbench, so a link becomes an exportable clip without touching the catalog.
+  The probe is guarded: http(s) only, standard ports, no credentials, and every private /
+  loopback / link-local host is refused before any request leaves the server.
 
 ### Experience
 - Neo-Brutalist design system: 3px ink outlines, hard offset shadows, Archivo Black display
@@ -255,6 +264,8 @@ Notes for serverless:
 ```
 app/
   layout.tsx                 fonts, header/footer, metadata
+  from-link/                 paste a CapCut/AM/TikTok/YouTube link → draft + workbench
+  api/link/                  guarded link probe (OG / JSON-LD / oEmbed → draft)
   page.tsx                   homepage
   explore/ capcut/ alight-motion/ search/   catalog surfaces
   t/[id]/                    template detail (+ loading skeleton)
@@ -272,11 +283,12 @@ components/
   ui/                        section heading, skeletons, copy link, action link
 lib/                         data layer, auth, formatting, branding
 lib/render/                  own render engine (engine.ts) + canvas painter (paint.ts)
+lib/link/parse.ts            pure link parsing + SSRF guard for "build from a link"
 lib/editor/timeline.ts       aspect ratio, canvas size, clip length helpers
 lib/cover-poster.ts          deterministic fallback cover posters
 data/                        bundled snapshot + editorial selection
-scripts/                     fetch-catalog.mjs, import-scrape.mjs,
-                             check-timeline.mjs, check-poster.mjs, check-render.mjs
+scripts/                     fetch-catalog.mjs, import-scrape.mjs, check-timeline.mjs,
+                             check-poster.mjs, check-render.mjs, check-link.mjs
 ```
 
 ---
@@ -287,7 +299,10 @@ Executed in this workspace:
 
 - `npm install`, `npm run typecheck`, `npm run lint`, `npm run build` — all clean.
 - Pure-logic test suites: `npm run check:timeline` (10 groups, including the 720p/1080p/source
-  size maths), `npm run check:poster` (8 groups), `npm run check:render` (11 groups — schedule
+  size maths), `npm run check:poster` (8 groups), `npm run check:link` (9 groups — SSRF guard,
+  source detection, meta/entity parsing, ISO durations, ratio mapping, CapCut and Alight
+  drafts, oEmbed drafts with caption template links, metadata-free pages),
+  `npm run check:render` (11 groups — schedule
   tiling, easing, preset determinism, frame stability, op bounds and canvas coverage, each
   transition kind, empty slots, clamping, edge-case records, chrome/seed variation, and
   per-slot framing staying covered at any zoom/pan).
@@ -318,6 +333,10 @@ Executed in this workspace:
   (the public surface carries only cover, preview MP4 and metadata), and they only exist inside
   CapCut / Alight Motion — which is where the "open the real editor on the source" action sends
   you.
+- "Build from a link" reads metadata, never project data: CapCut and Alight Motion do not
+  publish keyframes through their share pages, so a link gives us a title, a cover, sometimes a
+  preview MP4 — not the template's motion. Some hosts answer server-side fetches with 403 or a
+  JavaScript shell; the page then says so and asks you to fill the fields by hand.
 - Export depends on `MediaRecorder` + `canvas.captureStream`; on browsers without MP4 recording
   the file is WebM. Encoding speed is real time (a 40s clip takes ~40s), because the browser
   records the canvas as it plays rather than encoding an offline frame queue. The `60 fps`

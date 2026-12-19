@@ -31,6 +31,7 @@ export const NAV = [
   { href: "/capcut", label: "CapCut" },
   { href: "/alight-motion", label: "Alight Motion" },
   { href: "/explore", label: "Explore" },
+  { href: "/from-link", label: "From link" },
 ] as const;
 
 export const APP_META = {

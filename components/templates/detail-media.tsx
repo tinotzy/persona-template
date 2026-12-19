@@ -13,6 +13,9 @@ interface DetailMediaProps {
   appLabel: string;
   ratio: string | null;
   pageUrl: string;
+  templateId: string;
+  slots: number | null;
+  durationS: number | null;
 }
 
 export function DetailMedia({
@@ -22,6 +25,9 @@ export function DetailMedia({
   appLabel,
   ratio,
   pageUrl,
+  templateId,
+  slots,
+  durationS,
 }: DetailMediaProps) {
   const [mode, setMode] = useState<"cover" | "preview">("cover");
   const [loading, setLoading] = useState(false);
@@ -86,6 +92,10 @@ export function DetailMedia({
                 alt={`${title} cover`}
                 appLabel={appLabel}
                 ratio={ratio}
+                posterId={templateId}
+                title={title}
+                slots={slots}
+                durationS={durationS}
                 priority
                 sizes="(max-width: 1024px) 100vw, 60vw"
                 className="transition-transform duration-500 group-hover:scale-[1.015]"

@@ -69,6 +69,10 @@ export function SpotlightBand({ template, note, updatedAt }: SpotlightBandProps)
                 alt={`${titleOf(template)} cover`}
                 appLabel={template.appLabel}
                 ratio={template.ratio}
+                posterId={template.id}
+                title={template.title}
+                slots={template.slots}
+                durationS={template.durationS}
                 sizes="(max-width: 1024px) 80vw, 360px"
                 className="transition-transform duration-500 group-hover:scale-[1.03]"
               />

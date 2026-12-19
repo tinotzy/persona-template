@@ -210,6 +210,9 @@ export default async function TemplateDetailPage({ params }: PageProps) {
               appLabel={template.appLabel}
               ratio={template.ratio}
               pageUrl={template.pageUrl}
+              templateId={template.id}
+              slots={template.slots}
+              durationS={template.durationS}
             />
           </div>
 

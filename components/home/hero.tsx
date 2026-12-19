@@ -124,6 +124,10 @@ export function Hero({ hero, capcutCount, alightCount, recordCount, upstreamTota
                         alt={`${titleOf(hero)} cover`}
                         appLabel={hero.appLabel}
                         ratio={hero.ratio}
+                        posterId={hero.id}
+                        title={hero.title}
+                        slots={hero.slots}
+                        durationS={hero.durationS}
                         priority
                         sizes="(max-width: 1024px) 80vw, 400px"
                         className="transition-transform duration-500 group-hover:scale-[1.02]"

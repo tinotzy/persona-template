@@ -213,7 +213,11 @@ export function SlotPlanner({
               "relative flex items-center justify-center overflow-hidden border-[3px] border-ink bg-ink",
               dragging && "outline outline-[3px] outline-offset-[-6px] outline-yellow",
             )}
-            style={{ aspectRatio: String(aspect) }}
+            style={{
+              aspectRatio: String(aspect),
+              maxWidth: `calc(70vh * ${aspect})`,
+              marginInline: "auto",
+            }}
           >
             {current ? (
               // eslint-disable-next-line @next/next/no-img-element

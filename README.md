@@ -117,7 +117,7 @@ records expand to **124 usable records** at runtime without inventing anything.
 | Mode | Selected by | Behaviour |
 | --- | --- | --- |
 | `snapshot` | default | Reads `data/source`. Fully static-friendly, no network. |
-| `live` | `PERSONA_DATA_SOURCE=live` | Proxies the upstream public API at request time (paginated, 9s timeout, 5-minute in-process cache). Falls back to the snapshot with a visible notice if upstream is unreachable. |
+| `live` | `PERSONA_DATA_SOURCE=live` | **Production default.** Proxies the upstream public API at request time. The first page reports `counts.all`, so the remaining pages are fetched in parallel (one round trip instead of eight), details are resolved per template, everything is cached for ~5 minutes per instance and the request times out at 9s. Falls back to the bundled snapshot, with a visible notice, when upstream is unreachable. |
 | `store` | admin import | Uses a dataset imported through the admin desk, persisted in the configured store. |
 
 Statistics never mix sources: every count on the site is derived from the records actually
@@ -145,8 +145,10 @@ browser.
 
 ### Honest data notes
 
-- CapCut is complete for the upstream index captured on 2026-12-19: **21 of 21**.
-- Alight Motion holds **62 of 443** upstream records; related-record expansion adds more at load.
+- Production runs in `live` mode, so the catalog mirrors the upstream index as it is now:
+  **479 records** at the time of writing (CapCut 21, Alight Motion 458). Coverage is therefore
+  complete while upstream is reachable; when it is not, the bundled snapshot (124 records from
+  2026-12-19) takes over and the provenance panel says so.
 - The upstream API publishes **no publish dates and no view counts**. Therefore "newest" and
   "most popular" sorting are intentionally absent, and the home page labels its newest slice
   as a capture window rather than a trend ranking.
@@ -198,7 +200,7 @@ Current production deployment:
 | Project | `persona-template` (`prj_QCmitmOJxAR80epnCSLP6X0iLNgC`) |
 | Production URL | <https://persona-template-beta.vercel.app> |
 | Region | `sin1` (pinned in `vercel.json`) |
-| Environment | `ADMIN_PASSWORD`, `ADMIN_SESSION_SECRET` (encrypted), `NEXT_PUBLIC_SITE_URL` |
+| Environment | `ADMIN_PASSWORD`, `ADMIN_SESSION_SECRET` (encrypted), `NEXT_PUBLIC_SITE_URL`, `PERSONA_DATA_SOURCE=live` |
 
 > `persona-template.vercel.app` is owned by an unrelated account, so Vercel assigned the
 > `-beta` domain. `NEXT_PUBLIC_SITE_URL` must match the real production domain, otherwise
@@ -259,8 +261,11 @@ Executed in this workspace:
 - `npm install`, `npm run typecheck`, `npm run lint`, `npm run build` — all clean.
 - Routes render `200`: `/`, `/explore`, `/capcut`, `/alight-motion`, `/search?q=…`, `/t/166`,
   `/t/1517` (relation-only record), `/sitemap.xml`, `/robots.txt`, `/opengraph-image`.
-- `/api/templates` returns 124 records with facets; `?q=jj` → 14 matches; `?app=capcut&duration=15-30`
-  → 13; unknown ID → `404`.
+- Snapshot mode: `/api/templates` returns 124 records with facets; `?q=jj` → 14 matches;
+  `?app=capcut&duration=15-30` → 13; unknown ID → `404`.
+- Live mode on the deployment: `/api/templates?limit=1` reports `total: 479`, `meta.source: "live"`
+  and facets CapCut 21 / Alight Motion 458; `/t/208` resolves the creator handle from the live
+  detail payload; `/explore?app=capcut` lists 21 records.
 - Filtering/sorting/pagination, empty states and the random action are exercised through the API.
 - Admin: wrong password → `401`; correct password → signed cookie; `/admin` renders statistics;
   featured toggle persists to `.data/overrides.json` and changes `/api/templates?featured=1`
@@ -282,8 +287,11 @@ Executed in this workspace:
 - Export depends on `MediaRecorder` + `canvas.captureStream`; on browsers without MP4 recording
   the file is WebM. Encoding speed is real time (a 40s clip takes ~40s).
 - Rate limiting for admin login is per serverless instance, not global.
-- The bundled Alight Motion snapshot is partial (62 of 443) — refresh with the scripts above for
-  the full index.
+- In `live` mode the first uncached request per instance waits on upstream (a handful of
+  parallel HTTP calls). Content is cached ~5 minutes, so this is a cold-start cost, not a
+  steady-state one. Set `PERSONA_DATA_SOURCE=snapshot` for predictable latency.
+- The bundled snapshot is frozen at 2026-12-19 (83 raw records → 124 usable) and only matters as
+  the fallback path.
 
 ---
 

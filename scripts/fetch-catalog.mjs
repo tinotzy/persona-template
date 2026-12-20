@@ -85,7 +85,7 @@ async function fetchCatalog() {
 
     const data = await requestJson(`${UPSTREAM}/api/templates?${query.toString()}`);
     const batch = Array.isArray(data.items) ? data.items : [];
-    if (typeof data.counts?.all === "number") total = data.counts.all;
+    if (typeof data.counts?.all === "number" && data.counts.all > 0) total = data.counts.all;
 
     for (const record of batch) {
       const id = record?.id != null ? String(record.id) : null;
@@ -98,11 +98,18 @@ async function fetchCatalog() {
     console.log(`  page ${page}: +${batch.length} → ${items.length}${total ? ` / ${total}` : ""}`);
     if (items.length >= maxRecords) break;
 
-    const next = data.next;
-    if (!batch.length || next === null || next === undefined) break;
-    const nextOffset = Number(next);
-    if (!Number.isFinite(nextOffset) || nextOffset <= offset) break;
-    offset = nextOffset;
+    if (!batch.length) break;
+
+    // Some upstream builds omit `next` even though `offset` paging still
+    // works, so a missing cursor must not cap the capture at one page.
+    const nextOffset = Number(data.next);
+    if (Number.isFinite(nextOffset) && nextOffset > offset) {
+      offset = nextOffset;
+    } else if (batch.length >= PAGE_SIZE) {
+      offset += PAGE_SIZE;
+    } else {
+      break;
+    }
     await sleep(250);
   }
 

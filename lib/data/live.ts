@@ -82,7 +82,10 @@ export async function fetchLiveCatalog(): Promise<{ items: RawRecord[]; total: n
     `${UPSTREAM}/api/templates?kind=all&limit=${PAGE_SIZE}&offset=${offset}`;
 
   const first = await requestJson<CatalogPage>(pageUrl(0));
-  if (typeof first.counts?.all === "number") total = first.counts.all;
+  const reported = first.counts?.all;
+  // `counts.all` is only trusted when it actually describes more than the page
+  // we already hold; a 0 or a missing field means "unknown", not "empty".
+  if (typeof reported === "number" && reported > PAGE_SIZE) total = reported;
   collect(first.items);
 
   const ceiling = Math.min(
@@ -90,7 +93,7 @@ export async function fetchLiveCatalog(): Promise<{ items: RawRecord[]; total: n
     PAGE_SIZE * MAX_PAGES,
   );
 
-  if (total !== null && total > PAGE_SIZE) {
+  if (total !== null) {
     // `counts.all` already told us the size, so the remaining pages can be
     // fetched together instead of one cursor hop at a time.
     const offsets: number[] = [];
@@ -103,20 +106,25 @@ export async function fetchLiveCatalog(): Promise<{ items: RawRecord[]; total: n
     );
     for (const page of pages) {
       if (!page) continue;
-      if (total === null && typeof page.counts?.all === "number") total = page.counts.all;
       collect(page.items);
     }
   } else {
-    // No total published: follow the `next` cursor sequentially.
+    // No usable total: page by plain offset. The endpoint accepts `offset`
+    // directly, so a missing or non-advancing `next` cursor (which some
+    // upstream builds simply omit) must not truncate the catalog to one page.
     let offset = Number(first.next);
+    if (!Number.isFinite(offset) || offset <= 0) offset = PAGE_SIZE;
+
     for (let page = 1; page < MAX_PAGES; page += 1) {
-      if (!Number.isFinite(offset) || offset <= 0 || offset >= ceiling) break;
-      const data = await requestJson<CatalogPage>(pageUrl(offset));
+      const data = await requestJson<CatalogPage>(pageUrl(offset)).catch(() => null);
+      if (!data) break;
       const added = collect(data.items);
-      if (typeof data.counts?.all === "number" && total === null) total = data.counts.all;
+      if (typeof data.counts?.all === "number" && data.counts.all > PAGE_SIZE) {
+        total = data.counts.all;
+      }
+      if (!added) break;
       const next = Number(data.next);
-      if (!added || !Number.isFinite(next) || next <= offset) break;
-      offset = next;
+      offset = Number.isFinite(next) && next > offset ? next : offset + PAGE_SIZE;
     }
   }
 

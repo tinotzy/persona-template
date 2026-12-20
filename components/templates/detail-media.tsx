@@ -160,7 +160,7 @@ export function DetailMedia({
                   {muted ? "Muted" : "Sound on"}
                 </button>
                 <span className="rounded-full bg-ink/70 px-3 py-1.5 text-[11px] font-medium text-paper backdrop-blur">
-                  Looping source preview
+                  Preview sumber, diputar berulang
                 </span>
               </div>
             ) : null}

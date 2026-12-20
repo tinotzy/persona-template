@@ -57,7 +57,7 @@ export interface PresetDef {
 const slabCut: PresetDef = {
   id: "slab-cut",
   name: "Slab cut",
-  blurb: "Hard cuts, punch-in on every other slot, yellow progress slab.",
+  blurb: "Potongan keras, punch-in di tiap slot genap, slab progres berwarna.",
   transitions: ["cut", "punch"],
   transitionShare: 0.2,
   maxTransitionS: 0.34,
@@ -70,7 +70,7 @@ const slabCut: PresetDef = {
 const whipReel: PresetDef = {
   id: "whip-reel",
   name: "Whip reel",
-  blurb: "Directional whip pans with a paper streak, slow Ken Burns drift.",
+  blurb: "Whip pan searah dengan sapuan terang, plus drift Ken Burns pelan.",
   transitions: ["whip", "slide"],
   transitionShare: 0.3,
   maxTransitionS: 0.46,
@@ -83,7 +83,7 @@ const whipReel: PresetDef = {
 const flashSheet: PresetDef = {
   id: "flash-sheet",
   name: "Flash sheet",
-  blurb: "Paper flash between slots, hard cuts, coral frame overlay.",
+  blurb: "Kilatan terang antar slot, potongan keras, frame tipis di tepi.",
   transitions: ["flash", "cut"],
   transitionShare: 0.24,
   maxTransitionS: 0.38,
@@ -96,7 +96,7 @@ const flashSheet: PresetDef = {
 const wipeStrip: PresetDef = {
   id: "wipe-strip",
   name: "Wipe strip",
-  blurb: "Vertical wipe with a coloured edge, then a soft crossfade.",
+  blurb: "Wipe vertikal dengan tepi berwarna, lalu crossfade halus.",
   transitions: ["wipe", "crossfade"],
   transitionShare: 0.32,
   maxTransitionS: 0.5,

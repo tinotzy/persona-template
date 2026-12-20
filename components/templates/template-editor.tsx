@@ -594,7 +594,7 @@ export function TemplateEditor({
       <div className="flex flex-wrap items-center justify-between gap-2 border-b-[3px] border-ink bg-yellow px-3 py-2">
         <div className="flex flex-wrap items-center gap-2">
           <span className="font-mono text-[10px] font-bold uppercase tracking-[0.2em]">
-            Photo workbench
+            Workbench foto
           </span>
           <span className="tag bg-paper">
             {slotCount === null ? "jumlah slot n/a" : `${total} slot`}
@@ -733,19 +733,19 @@ export function TemplateEditor({
           </div>
 
           <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
-            <p className="font-mono text-[9px] uppercase tracking-[0.12em] text-ink/70">
-              {filled}/{total} filled · {fit} mode ·{" "}
-              {durationS ? `${durationS.toFixed(1)}s runtime` : `${clipLength.toFixed(1)}s clip`}
+            <p className="text-[10.5px] text-ink-mute">
+              {filled}/{total} terisi · mode {fit === "fill" ? "isi" : "pas"} ·{" "}
+              {durationS ? `${durationS.toFixed(1)}s durasi` : `${clipLength.toFixed(1)}s klip`}
             </p>
             <div className="flex flex-wrap gap-1.5">
               <button type="button" onClick={() => openPicker(null)} className="btn btn-sm btn-paper">
-                <ImagePlus className="h-3.5 w-3.5" strokeWidth={3} />
-                Add photos
+                <ImagePlus className="h-3.5 w-3.5" strokeWidth={2.4} />
+                Tambah foto
               </button>
               {filled > 0 ? (
                 <button type="button" onClick={clearAll} className="btn btn-sm btn-paper">
-                  <Trash2 className="h-3.5 w-3.5" strokeWidth={3} />
-                  Clear
+                  <Trash2 className="h-3.5 w-3.5" strokeWidth={2.4} />
+                  Hapus semua
                 </button>
               ) : null}
             </div>

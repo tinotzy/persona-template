@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Loader2, Play, RotateCcw } from "lucide-react";
+import { Loader2, Play, RotateCcw, Volume2, VolumeX } from "lucide-react";
 
 import { CoverImage } from "@/components/templates/cover-image";
 import { cn } from "@/lib/cn";
@@ -29,9 +29,12 @@ export function DetailMedia({
   slots,
   durationS,
 }: DetailMediaProps) {
-  const [mode, setMode] = useState<"cover" | "preview">("cover");
-  const [loading, setLoading] = useState(false);
+  // The source publishes a real MP4 preview for most records, so the player is
+  // the default view instead of a still you have to click.
+  const [mode, setMode] = useState<"cover" | "preview">(previewUrl ? "preview" : "cover");
+  const [loading, setLoading] = useState(previewUrl !== null);
   const [failed, setFailed] = useState(false);
+  const [muted, setMuted] = useState(true);
 
   const showPreview = () => {
     if (!previewUrl) return;
@@ -42,7 +45,7 @@ export function DetailMedia({
 
   return (
     <div className="rounded-xl border border-line bg-paper shadow-card">
-      <div className="flex items-center justify-between gap-2 border-b-[3px] border-ink bg-paper px-3 py-2">
+      <div className="flex items-center justify-between gap-2 border-b border-line bg-paper px-3 py-2">
         <div className="flex gap-1.5" role="tablist" aria-label="Template media">
           <button
             type="button"
@@ -68,7 +71,7 @@ export function DetailMedia({
               !previewUrl && "cursor-not-allowed opacity-40 hover:bg-paper",
             )}
           >
-            MP4 preview
+            Preview
           </button>
         </div>
         <span className="tag bg-yellow">{ratio ?? "ratio n/a"}</span>
@@ -103,14 +106,14 @@ export function DetailMedia({
             </div>
             {previewUrl ? (
               <span className="absolute inset-0 grid place-items-center">
-                <span className="grid h-16 w-16 place-items-center rounded-xl border border-line bg-yellow shadow-card transition-transform duration-200 group-hover:scale-105">
+                <span className="grid h-16 w-16 place-items-center rounded-full bg-paper/90 text-ink shadow-lift backdrop-blur transition-transform duration-200 group-hover:scale-105">
                   <Play className="h-6 w-6 translate-x-[2px]" fill="currentColor" strokeWidth={0} />
                 </span>
               </span>
             ) : null}
             {previewUrl ? (
               <span className="absolute bottom-3 left-3 rounded-xl border border-line bg-paper px-2 py-1 font-mono text-[10px] uppercase tracking-[0.14em]">
-                Tap to play preview
+                Muted preview
               </span>
             ) : null}
           </button>
@@ -127,8 +130,9 @@ export function DetailMedia({
               key={previewUrl}
               src={previewUrl}
               poster={coverUrl}
-              controls
               autoPlay
+              muted={muted}
+              loop
               playsInline
               preload="metadata"
               onLoadedData={() => setLoading(false)}
@@ -140,6 +144,26 @@ export function DetailMedia({
             >
               Your browser cannot play this MP4 preview.
             </video>
+            {!failed ? (
+              <div className="absolute inset-x-3 bottom-3 flex items-center justify-between gap-2">
+                <button
+                  type="button"
+                  onClick={() => setMuted((value) => !value)}
+                  aria-pressed={!muted}
+                  className="inline-flex items-center gap-1.5 rounded-full bg-ink/70 px-3 py-1.5 text-[11px] font-semibold text-paper backdrop-blur transition-colors hover:bg-ink/85"
+                >
+                  {muted ? (
+                    <VolumeX className="h-3.5 w-3.5" strokeWidth={2.4} />
+                  ) : (
+                    <Volume2 className="h-3.5 w-3.5" strokeWidth={2.4} />
+                  )}
+                  {muted ? "Muted" : "Sound on"}
+                </button>
+                <span className="rounded-full bg-ink/70 px-3 py-1.5 text-[11px] font-medium text-paper backdrop-blur">
+                  Looping source preview
+                </span>
+              </div>
+            ) : null}
             {failed ? (
               <div className="absolute inset-0 grid place-items-center bg-ink/85 px-6 text-center">
                 <div>
@@ -171,7 +195,7 @@ export function DetailMedia({
         ) : null}
 
         {mode === "cover" && !previewUrl ? (
-          <div className="border-t-[3px] border-ink bg-ink px-4 py-3">
+          <div className="border-t border-line bg-ink px-4 py-3">
             <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-paper/70">
               No MP4 preview was published for this template.
             </p>

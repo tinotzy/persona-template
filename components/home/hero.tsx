@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ArrowRight, Link2, Play, Sparkles } from "lucide-react";
 
 import { CoverImage } from "@/components/templates/cover-image";
+import { PreviewVideo } from "@/components/templates/preview-video";
 import type { Template } from "@/lib/data/types";
 import { formatCount } from "@/lib/format";
 
@@ -119,9 +120,18 @@ export function Hero({ hero, capcutCount, alightCount, recordCount }: HeroProps)
                     sizes="(max-width: 1024px) 80vw, 360px"
                     className="transition-transform duration-500 group-hover:scale-[1.03]"
                   />
-                  <span className="absolute left-1/2 top-1/2 grid h-14 w-14 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-paper/90 text-ink shadow-lift backdrop-blur transition-transform duration-200 group-hover:scale-105">
-                    <Play className="h-5 w-5 translate-x-[1px]" fill="currentColor" strokeWidth={0} />
-                  </span>
+                  {hero.previewUrl ? (
+                    <PreviewVideo
+                      src={hero.previewUrl}
+                      poster={hero.coverUrl}
+                      threshold={0.3}
+                      className="absolute inset-0 opacity-0 transition-opacity duration-300 data-[playing=true]:opacity-100"
+                    />
+                  ) : (
+                    <span className="absolute left-1/2 top-1/2 grid h-14 w-14 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-paper/90 text-ink shadow-lift backdrop-blur">
+                      <Play className="h-5 w-5 translate-x-[1px]" fill="currentColor" strokeWidth={0} />
+                    </span>
+                  )}
                 </div>
                 <div className="flex items-center justify-between gap-3 px-4 py-3">
                   <div className="min-w-0">

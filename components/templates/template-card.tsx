@@ -1,7 +1,8 @@
 import Link from "next/link";
-import { Images, Play } from "lucide-react";
+import { Images } from "lucide-react";
 
 import { CoverImage } from "@/components/templates/cover-image";
+import { PreviewVideo } from "@/components/templates/preview-video";
 import { cn } from "@/lib/cn";
 import type { Template } from "@/lib/data/types";
 import { formatDuration } from "@/lib/format";
@@ -74,6 +75,17 @@ export function TemplateCard({ template, priority = false, className }: Template
             className="transition-transform duration-500 ease-out group-hover:scale-[1.04]"
           />
 
+          {template.previewUrl ? (
+            // Muted, looping preview of the record itself — same clip the source
+            // publishes, played in place instead of a separate page.
+            <PreviewVideo
+              src={template.previewUrl}
+              poster={template.coverUrl}
+              threshold={0.4}
+              className="absolute inset-0 opacity-0 transition-opacity duration-300 ease-out data-[playing=true]:opacity-100"
+            />
+          ) : null}
+
           <div className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-ink/55 to-transparent" />
 
           <div className="absolute left-2 top-2 flex flex-wrap gap-1">
@@ -105,10 +117,7 @@ export function TemplateCard({ template, priority = false, className }: Template
           </div>
 
           {template.previewUrl ? (
-            <span className="absolute left-1/2 top-1/2 grid h-11 w-11 -translate-x-1/2 -translate-y-1/2 scale-90 place-items-center rounded-full bg-paper/90 text-ink opacity-0 shadow-punch backdrop-blur transition duration-200 group-hover:scale-100 group-hover:opacity-100">
-              <Play className="h-4 w-4 translate-x-[1px]" fill="currentColor" strokeWidth={0} />
-              <span className="sr-only">Has an MP4 preview</span>
-            </span>
+            <span className="sr-only">Plays the source&apos;s own MP4 preview, muted.</span>
           ) : null}
         </div>
 

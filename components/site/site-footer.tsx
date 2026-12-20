@@ -34,8 +34,8 @@ export function SiteFooter({ recordCount, upstreamTotal, capturedAt }: FooterPro
               </div>
             </div>
             <p className="mt-5 text-[13px] leading-relaxed text-ink-mute">
-              An independent index of CapCut templates and Alight Motion presets.
-              Metadata is mirrored from the public template index, never invented.
+              Indeks independen template CapCut dan preset Alight Motion. Semua metadata
+              dicerminkan dari indeks publik — nggak ada yang dikarang.
             </p>
             <a
               href={SITE.repo}
@@ -44,52 +44,52 @@ export function SiteFooter({ recordCount, upstreamTotal, capturedAt }: FooterPro
               className="group mt-6 inline-flex items-center gap-2 text-[12px] font-semibold text-accent hover:text-accent-deep"
             >
               <Github className="h-4 w-4" strokeWidth={2.4} />
-              Source on GitHub
+              Sumber di GitHub
               <ArrowUpRight className="h-3.5 w-3.5" strokeWidth={2.6} />
             </a>
           </div>
 
           <FooterColumn
-            title="Browse"
+            title="Jelajah"
             links={[
-              { href: "/", label: "Home" },
+              { href: "/", label: "Beranda" },
               { href: "/capcut", label: "CapCut" },
               { href: "/alight-motion", label: "Alight Motion" },
-              { href: "/explore", label: "Full catalog" },
+              { href: "/explore", label: "Katalog lengkap" },
             ]}
           />
           <FooterColumn
-            title="Catalog"
+            title="Katalog"
             links={[
-              { href: "/explore?sort=slots-desc", label: "Most photo slots" },
-              { href: "/explore?duration=60%2B", label: "Long templates" },
-              { href: "/explore?ratio=1%3A1", label: "Square 1:1" },
-              { href: "/search", label: "Search" },
+              { href: "/explore?sort=slots-desc", label: "Slot foto terbanyak" },
+              { href: "/explore?duration=60%2B", label: "Template panjang" },
+              { href: "/explore?ratio=1%3A1", label: "Kotak 1:1" },
+              { href: "/search", label: "Cari" },
             ]}
           />
           <div>
             <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-ink-mute">
               Data
             </p>
-            <dl className="mt-4 space-y-3 text-[12px] text-ink-mute text-ink-mute">
+            <dl className="mt-4 space-y-3 text-[12px] text-ink-mute">
               <div className="flex items-center justify-between gap-3 border-b border-line pb-2">
-                <dt>In index</dt>
+                <dt>Di indeks</dt>
                 <dd className="text-accent">{recordCount}</dd>
               </div>
               <div className="flex items-center justify-between gap-3 border-b border-line pb-2">
-                <dt>Upstream</dt>
+                <dt>Sumber</dt>
                 <dd>{upstreamTotal ?? "—"}</dd>
               </div>
               <div className="flex items-center justify-between gap-3 border-b border-line pb-2">
-                <dt>Synced</dt>
+                <dt>Tersinkron</dt>
                 <dd>{syncDate ?? "—"}</dd>
               </div>
             </dl>
             <Link
               href="/admin"
-              className="mt-6 inline-block text-[11px] text-ink-mute text-ink-mute/80 underline decoration-dotted underline-offset-4 hover:text-ink-mute"
+              className="mt-6 inline-block text-[11px] text-ink-mute underline decoration-dotted underline-offset-4 hover:text-ink"
             >
-              Admin desk
+              Meja admin
             </Link>
           </div>
         </div>
@@ -100,13 +100,13 @@ export function SiteFooter({ recordCount, upstreamTotal, capturedAt }: FooterPro
           </p>
         </div>
 
-        <div className="mt-10 flex flex-col gap-3 border-t border-line pt-6 text-[11px] text-ink-mute text-ink-mute sm:flex-row sm:items-center sm:justify-between">
+        <div className="mt-10 flex flex-col gap-3 border-t border-line pt-6 text-[11px] text-ink-mute sm:flex-row sm:items-center sm:justify-between">
           <p>
             © {year} {SITE.brand} — {SITE.developerLabel}
           </p>
           <p className="max-w-xl sm:text-right">
-            Independent project. Not affiliated with CapCut, ByteDance or Alight
-            Motion. Template credit belongs to the original creators.
+            Proyek independen. Nggak terafiliasi dengan CapCut, ByteDance, atau Alight
+            Motion. Kredit template tetap milik kreator aslinya.
           </p>
         </div>
       </div>

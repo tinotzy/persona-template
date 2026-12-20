@@ -27,11 +27,11 @@ export const SITE = {
 } as const;
 
 export const NAV = [
-  { href: "/", label: "Home" },
+  { href: "/", label: "Beranda" },
   { href: "/capcut", label: "CapCut" },
   { href: "/alight-motion", label: "Alight Motion" },
-  { href: "/explore", label: "Explore" },
-  { href: "/from-link", label: "From link" },
+  { href: "/explore", label: "Jelajah" },
+  { href: "/from-link", label: "Dari link" },
 ] as const;
 
 export const APP_META = {
@@ -43,7 +43,7 @@ export const APP_META = {
     accent: "blue",
     href: "/capcut",
     blurb:
-      "Templates built for CapCut. Drop in your photos, keep the transitions, export straight to your timeline.",
+      "Template buatan CapCut. Masukkan fotomu, biarkan transisinya, lalu export langsung ke timeline.",
   },
   "alight-motion": {
     id: "alight-motion",
@@ -53,7 +53,7 @@ export const APP_META = {
     accent: "coral",
     href: "/alight-motion",
     blurb:
-      "Alight Motion presets with full motion control. Load the project, swap the media, tune the keyframes.",
+      "Preset Alight Motion dengan kontrol gerak penuh. Buka project-nya, ganti media, atur keyframe-nya.",
   },
 } as const;
 

@@ -18,7 +18,7 @@ export function SectionHeading({
   title,
   description,
   href,
-  hrefLabel = "View all",
+  hrefLabel = "Lihat semua",
   className,
   tone = "ink",
 }: SectionHeadingProps) {
@@ -28,8 +28,8 @@ export function SectionHeading({
         <div className="flex items-end gap-4">
           <span
             className={cn(
-              "mb-1 inline-flex h-9 min-w-9 items-center justify-center border-2 border-current px-1.5 font-mono text-xs font-bold tracking-widest",
-              tone === "paper" ? "text-paper" : "text-ink",
+              "mb-1 inline-flex h-7 min-w-7 items-center justify-center rounded-full px-2 text-[11px] font-bold",
+              tone === "paper" ? "bg-paper/15 text-paper" : "bg-accent/10 text-accent",
             )}
           >
             {index}
@@ -40,14 +40,14 @@ export function SectionHeading({
           <Link
             href={href}
             className={cn(
-              "group inline-flex items-center gap-2 border-b-[3px] border-current pb-1 font-mono text-[11px] font-bold uppercase tracking-[0.18em]",
-              tone === "paper" ? "text-paper" : "text-ink",
+              "group inline-flex items-center gap-1.5 pb-1 text-[13px] font-semibold",
+              tone === "paper" ? "text-paper" : "text-accent hover:text-accent-deep",
             )}
           >
             {hrefLabel}
             <ArrowUpRight
               className="h-4 w-4 transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
-              strokeWidth={2.6}
+              strokeWidth={2.2}
             />
           </Link>
         ) : null}

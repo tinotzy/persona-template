@@ -3,23 +3,23 @@ interface TitleTickerProps {
   label?: string;
 }
 
-export function TitleTicker({ titles, label = "In the index" }: TitleTickerProps) {
+export function TitleTicker({ titles, label = "Di indeks" }: TitleTickerProps) {
   if (titles.length === 0) return null;
   const doubled = [...titles, ...titles];
 
   return (
     <section
       aria-label={label}
-      className="overflow-hidden border-b-[3px] border-ink bg-ink py-3 text-paper"
+      className="overflow-hidden border-y border-line bg-paper py-3 text-ink-mute"
     >
       <div className="marquee-mask">
         <div className="marquee-track gap-0">
           {doubled.map((title, index) => (
             <span
               key={`${title}-${index}`}
-              className="flex shrink-0 items-center gap-4 pr-4 font-mono text-[11px] uppercase tracking-[0.16em]"
+              className="flex shrink-0 items-center gap-4 pr-4 text-[12px] font-medium"
             >
-              <span className="text-yellow" aria-hidden="true">
+              <span className="text-accent" aria-hidden="true">
                 ✦
               </span>
               <span className="max-w-[42ch] truncate">{title}</span>

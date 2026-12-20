@@ -164,17 +164,17 @@ export function SearchDialog({ open, onClose }: SearchDialogProps) {
     >
       <div
         ref={panelRef}
-        className="w-full max-w-2xl rounded-xl border border-line bg-paper shadow-card-lg"
+        className="w-full max-w-2xl overflow-hidden rounded-2xl border border-line bg-paper shadow-lift"
       >
-        <div className="flex items-center gap-3 border-b-[3px] border-ink px-4">
-          <Search className="h-5 w-5 shrink-0" strokeWidth={2.6} />
+        <div className="flex items-center gap-3 border-b border-line px-4">
+          <Search className="h-5 w-5 shrink-0 text-ink-mute" strokeWidth={2.2} />
           <input
             ref={inputRef}
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder="SEARCH TITLES, CREATORS, SONGS…"
-            aria-label="Search templates"
-            className="h-16 w-full min-w-0 bg-transparent font-mono text-xs uppercase tracking-[0.12em] placeholder:text-ink-mute/60 focus:outline-none"
+            placeholder="Cari judul, kreator, lagu…"
+            aria-label="Cari template"
+            className="h-16 w-full min-w-0 bg-transparent text-[14px] placeholder:text-ink-mute/70 focus:outline-none"
             autoComplete="off"
             spellCheck={false}
           />
@@ -184,8 +184,8 @@ export function SearchDialog({ open, onClose }: SearchDialogProps) {
           <button
             type="button"
             onClick={onClose}
-            className="grid h-9 w-9 shrink-0 place-items-center rounded-xl border border-line bg-paper transition-colors hover:bg-coral"
-            aria-label="Close search"
+            className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-line bg-paper transition-colors hover:bg-paper-dim"
+            aria-label="Tutup pencarian"
           >
             <X className="h-4 w-4" strokeWidth={3} />
           </button>
@@ -194,15 +194,15 @@ export function SearchDialog({ open, onClose }: SearchDialogProps) {
         <div className="max-h-[55vh] overflow-y-auto">
           {status === "error" ? (
             <p className="px-5 py-8 text-sm text-ink-mute">
-              Search is unavailable right now. Check your connection and try
-              again — the catalog itself is still browsable.
+              Pencarian lagi nggak tersedia. Cek koneksi lalu coba lagi — katalognya
+              tetap bisa dibuka.
             </p>
           ) : null}
 
           {status !== "error" && query.trim() === "" ? (
             <div className="px-5 py-6">
-              <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-ink-mute">
-                Try
+              <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-ink-mute">
+                Coba
               </p>
               <div className="mt-3 flex flex-wrap gap-2">
                 {["JJ", "9:16", "1:1", "Alight", "photo"].map((suggestion) => (
@@ -210,7 +210,7 @@ export function SearchDialog({ open, onClose }: SearchDialogProps) {
                     key={suggestion}
                     type="button"
                     onClick={() => setQuery(suggestion)}
-                    className="tag bg-paper transition-colors hover:bg-yellow"
+                    className="tag bg-paper transition-colors hover:bg-accent/10 hover:text-accent"
                   >
                     {suggestion}
                   </button>
@@ -221,10 +221,10 @@ export function SearchDialog({ open, onClose }: SearchDialogProps) {
 
           {status !== "error" && query.trim() !== "" && items.length === 0 && status === "idle" ? (
             <div className="px-5 py-8">
-              <p className="font-display text-lg">No match in the index</p>
-              <p className="mt-2 text-sm text-ink-mute">
-                Nothing published upstream matches “{query.trim()}”. Try a shorter
-                term, a ratio like 9:16, or a creator handle.
+              <p className="text-[15px] font-bold">Nggak ada yang cocok</p>
+              <p className="mt-2 text-[13px] text-ink-mute">
+                Nggak ada yang terbit di sumber dengan kata “{query.trim()}”. Coba kata
+                yang lebih pendek, rasio kayak 9:16, atau handle kreator.
               </p>
             </div>
           ) : null}
@@ -238,25 +238,25 @@ export function SearchDialog({ open, onClose }: SearchDialogProps) {
                     onMouseEnter={() => setActive(index)}
                     onClick={() => navigateToTemplate(item.id)}
                     className={`flex w-full items-center gap-3 px-4 py-3 text-left transition-colors ${
-                      index === active ? "bg-yellow" : "hover:bg-paper-dim"
+                      index === active ? "bg-paper-dim" : "hover:bg-paper-dim/60"
                     }`}
                   >
-                    <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl border border-line bg-ink font-mono text-[10px] text-paper">
+                    <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-ink text-[11px] font-bold text-paper">
                       {item.app === "capcut" ? "CC" : item.app === "alight-motion" ? "AM" : "??"}
                     </span>
                     <span className="min-w-0 flex-1">
                       <span className="block truncate font-sans text-sm font-semibold">
                         {item.title}
                       </span>
-                      <span className="mt-0.5 block font-mono text-[10px] uppercase tracking-[0.14em] text-ink-mute">
-                        #{item.id} · {item.ratio ?? "ratio n/a"} ·{" "}
-                        {item.slots === null ? "slots n/a" : `${item.slots} slots`}
+                      <span className="mt-0.5 block text-[11px] text-ink-mute">
+                        #{item.id} · {item.ratio ?? "rasio n/a"} ·{" "}
+                        {item.slots === null ? "slot n/a" : `${item.slots} foto`}
                         {formatDuration(item.durationS)
                           ? ` · ${formatDuration(item.durationS)}`
                           : ""}
                       </span>
                     </span>
-                    <ArrowRight className="h-4 w-4 shrink-0" strokeWidth={2.6} />
+                    <ArrowRight className="h-4 w-4 shrink-0 text-ink-mute" strokeWidth={2.2} />
                   </button>
                 </li>
               ))}

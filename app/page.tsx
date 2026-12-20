@@ -93,16 +93,16 @@ export default async function HomePage() {
         upstreamTotal={dataset.meta.upstreamTotal}
       />
 
-      <TitleTicker titles={tickerTitles} label="Editor's picks in the index" />
+      <TitleTicker titles={tickerTitles} label="Pilihan editor di indeks" />
 
       {/* ------------------------------------------------------------- picks */}
       <section id="picks" className="shell mt-16 scroll-mt-24 sm:mt-20">
         <SectionHeading
           index="01"
-          title="Editor’s picks"
-          description="A short list the desk actually opens. Every card below is a real record from the published index — preview it, check the slots, then open the source."
+          title="Pilihan editor"
+          description="Daftar pendek yang benar-benar dibuka tim redaksi. Semua kartu di bawah ini record asli dari indeks publik — putar preview-nya, cek jumlah slot, lalu buka sumbernya."
           href="/explore"
-          hrefLabel="Whole catalog"
+          hrefLabel="Seluruh katalog"
         />
 
         <div className="mt-6 grid gap-5 lg:grid-cols-12">
@@ -119,17 +119,17 @@ export default async function HomePage() {
           </div>
         </div>
 
-        <div className="mt-5 grid gap-4 rounded-xl border border-line bg-yellow p-5 shadow-card sm:grid-cols-[1fr_auto] sm:items-center">
+        <div className="mt-5 grid gap-4 rounded-2xl border border-line bg-accent/5 p-5 sm:grid-cols-[1fr_auto] sm:items-center">
           <p className="max-w-2xl font-display text-lg leading-tight sm:text-xl">
-            {formatCount(stats.total)} records indexed. Nothing invented — every field
-            traces back to the source.
+            {formatCount(stats.total)} record terindeks. Nggak ada yang dikarang — semua field
+            bisa dilacak ke sumbernya.
           </p>
           <div className="flex flex-wrap gap-3">
             <ActionLink href="/explore?sort=slots-desc" variant="paper">
-              Most photo slots
+              Slot foto terbanyak
             </ActionLink>
             <ActionLink href="/explore?ratio=1%3A1" variant="primary">
-              1:1 projects
+              Proyek 1:1
               <ArrowUpRight className="h-4 w-4" strokeWidth={3} />
             </ActionLink>
           </div>
@@ -140,10 +140,10 @@ export default async function HomePage() {
       <section className="shell mt-20">
         <SectionHeading
           index="02"
-          title="Fresh in the index"
-          description="The most recent records captured in the current snapshot, in upstream order. The source publishes no publish dates, so this is a capture window — not a “trending” ranking."
+          title="Baru di indeks"
+          description="Record terbaru yang tertangkap di snapshot sekarang, urut sesuai sumber. Sumbernya nggak menerbitkan tanggal publikasi, jadi ini urutan penangkapan — bukan ranking “trending”."
           href="/explore"
-          hrefLabel="Open catalog"
+          hrefLabel="Buka katalog"
         />
         <div
           data-stagger
@@ -168,8 +168,8 @@ export default async function HomePage() {
       <section className="shell mt-20">
         <SectionHeading
           index="03"
-          title="Pick your application"
-          description="Two ecosystems, two workflows. Both collections share the same metadata model, so filters and previews behave identically."
+          title="Pilih aplikasimu"
+          description="Dua ekosistem, dua alur kerja. Kedua koleksi pakai model metadata yang sama, jadi filter dan preview-nya berperilaku identik."
         />
         <div className="mt-6 grid gap-5 lg:grid-cols-2">
           <AppPanel app="capcut" count={stats.capcut} samples={capcutSamples} />
@@ -182,23 +182,23 @@ export default async function HomePage() {
       {/* ---------------------------------------------------------- provenance */}
       <section className="shell mt-20">
         <div className="rounded-xl border border-line bg-paper shadow-card">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b-[3px] border-ink bg-ink px-5 py-3 text-paper">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line bg-paper-dim px-5 py-3">
             <p className="inline-flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.2em]">
               <Database className="h-3.5 w-3.5" strokeWidth={2.8} />
-              Data provenance
+              Asal data
             </p>
             <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-paper/60">
               Mode: {dataset.meta.mode}
             </p>
           </div>
           <div className="grid gap-5 p-5 sm:grid-cols-2 lg:grid-cols-4">
-            <Provenance label="Records indexed" value={formatCount(stats.total)} />
+            <Provenance label="Record terindeks" value={formatCount(stats.total)} />
             <Provenance
-              label="Upstream catalog"
+              label="Katalog sumber"
               value={dataset.meta.upstreamTotal === null ? "—" : formatCount(dataset.meta.upstreamTotal)}
             />
             <Provenance
-              label="Detail records"
+              label="Record detail"
               value={`${dataset.meta.detailCount} synced`}
             />
             <Provenance
@@ -210,10 +210,10 @@ export default async function HomePage() {
               }
             />
           </div>
-          <div className="flex flex-wrap items-center justify-between gap-3 border-t-[3px] border-ink px-5 py-4">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line px-5 py-4">
             <p className="max-w-xl text-sm leading-relaxed text-ink-mute">
-              Covers, previews and source links point at the original template
-              index. {dataset.meta.notice ?? "Snapshot data was captured directly from the public API."}
+              Cover, preview, dan link sumber selalu menunjuk ke indeks template aslinya.
+              {dataset.meta.notice ?? "Data snapshot diambil langsung dari API publik."}
             </p>
             <Link
               href={SITE.repo}
@@ -222,7 +222,7 @@ export default async function HomePage() {
               className="btn btn-paper"
             >
               <Github className="h-4 w-4" strokeWidth={2.6} />
-              How the data works
+              Cara kerja datanya
             </Link>
           </div>
         </div>
@@ -233,7 +233,7 @@ export default async function HomePage() {
 
 function Provenance({ label, value }: { label: string; value: string }) {
   return (
-    <div className="border-l-[3px] border-ink pl-3">
+    <div className="border-l border-line pl-3">
       <p className="font-mono text-[9px] uppercase tracking-[0.2em] text-ink-mute">{label}</p>
       <p className="mt-1 font-display text-2xl leading-none">{value}</p>
     </div>

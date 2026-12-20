@@ -40,7 +40,7 @@ export function LinkImporter() {
   const probe = async (target: string) => {
     const value = target.trim();
     if (!value) {
-      setError("Paste a link first.");
+      setError("Tempel link dulu ya.");
       return;
     }
     setLoading(true);
@@ -54,7 +54,7 @@ export function LinkImporter() {
       });
       const payload = (await response.json()) as ProbeResponse;
       if (!payload.ok || !payload.draft) {
-        setError(payload.message ?? "That link could not be read.");
+        setError(payload.message ?? "Link itu nggak bisa dibaca.");
         if (payload.partial) {
           setPartial(payload.partial);
           setDraft({ ...payload.partial, title: payload.partial.title ?? null });
@@ -68,7 +68,7 @@ export function LinkImporter() {
       setRatio(next.ratio ?? "9:16");
       setDuration(next.durationS ? String(next.durationS) : "");
     } catch {
-      setError("The probe request failed. Check your connection and try again.");
+      setError("Request-nya gagal. Cek koneksi lalu coba lagi.");
     } finally {
       setLoading(false);
     }
@@ -97,12 +97,12 @@ export function LinkImporter() {
         }}
         className="rounded-xl border border-line bg-paper shadow-card"
       >
-        <div className="flex items-center justify-between gap-2 border-b-[3px] border-ink bg-blue px-3 py-2">
-          <span className="flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase tracking-[0.2em]">
-            <Link2 className="h-3.5 w-3.5" strokeWidth={3} />
-            Paste a template link
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line bg-paper-dim px-3.5 py-2.5">
+          <span className="flex items-center gap-1.5 text-[12px] font-semibold">
+            <Link2 className="h-3.5 w-3.5 text-accent" strokeWidth={2.4} />
+            Tempel link template
           </span>
-          <span className="font-mono text-[9px] uppercase tracking-[0.14em] text-ink/70">
+          <span className="text-[10.5px] text-ink-mute">
             CapCut · Alight Motion · TikTok · YouTube
           </span>
         </div>
@@ -117,7 +117,7 @@ export function LinkImporter() {
               placeholder="https://www.capcut.com/t/…"
               spellCheck={false}
               autoComplete="off"
-              className="h-11 w-full rounded-xl border border-line bg-paper px-3 font-mono text-[12px] outline-none focus:bg-yellow/30"
+              className="field"
             />
           </label>
           <button type="submit" disabled={loading} className="btn btn-primary h-11 disabled:opacity-60">
@@ -126,18 +126,16 @@ export function LinkImporter() {
             ) : (
               <ScanSearch className="h-4 w-4" strokeWidth={2.8} />
             )}
-            {loading ? "Reading…" : "Read link"}
+            {loading ? "Membaca…" : "Baca link"}
           </button>
         </div>
 
-        <div className="flex flex-wrap items-center gap-1.5 border-t-[3px] border-ink px-3 py-2">
-          <span className="font-mono text-[9px] uppercase tracking-[0.14em] text-ink/60">
-            Shape of a link
-          </span>
+        <div className="flex flex-wrap items-center gap-1.5 border-t border-line px-3.5 py-2">
+          <span className="text-[10.5px] text-ink-mute">Bentuk link-nya</span>
           {EXAMPLES.map((example) => (
             <code
               key={example}
-              className="rounded-xl border border-line bg-paper-dim px-1.5 py-0.5 font-mono text-[9px]"
+              className="rounded-full border border-line bg-paper px-2 py-0.5 font-mono text-[10px] text-ink-soft"
             >
               {example}
             </code>
@@ -147,7 +145,7 @@ export function LinkImporter() {
         {error ? (
           <p
             role="alert"
-            className="flex items-start gap-1.5 border-t-[3px] border-ink bg-coral px-3 py-2 text-[11px] leading-relaxed"
+            className="flex items-start gap-1.5 border-t border-line bg-coral/60 px-3.5 py-2.5 text-[11.5px] leading-relaxed text-ink-soft"
           >
             <ShieldAlert className="mt-0.5 h-3.5 w-3.5 shrink-0" strokeWidth={2.8} />
             {error}
@@ -158,8 +156,8 @@ export function LinkImporter() {
       {/* ------------------------------------------------------------- draft */}
       {draft ? (
         <div className="rounded-xl border border-line bg-paper shadow-card">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b-[3px] border-ink bg-yellow px-3 py-2">
-            <span className="font-mono text-[10px] font-bold uppercase tracking-[0.2em]">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line bg-accent/5 px-3.5 py-2.5">
+            <span className="text-[12px] font-semibold">
               Draft record
             </span>
             <div className="flex flex-wrap items-center gap-1.5">
@@ -170,7 +168,7 @@ export function LinkImporter() {
           </div>
 
           <div className="grid gap-3 p-3 sm:grid-cols-[160px_1fr]">
-            <div className="aspect-[4/5] w-full overflow-hidden border border-line">
+            <div className="aspect-[4/5] w-full overflow-hidden rounded-xl border border-line">
               <CoverImage
                 src={draft.coverUrl}
                 alt={draft.title ?? "Link draft cover"}
@@ -186,19 +184,19 @@ export function LinkImporter() {
             </div>
 
             <div className="min-w-0">
-              <h3 className="font-display text-xl leading-tight">
-                {draft.title ?? "Untitled — the page published no title"}
+              <h3 className="text-[17px] font-bold leading-tight">
+                {draft.title ?? "Tanpa judul — halamannya nggak menerbitkan judul"}
               </h3>
-              <p className="mt-1 font-mono text-[9px] uppercase tracking-[0.12em] text-ink/60">
-                {draft.ratio ?? "ratio n/a"} ·{" "}
-                {draft.durationS ? `${draft.durationS.toFixed(1)}s` : "runtime n/a"} ·{" "}
-                {draft.width && draft.height ? `${draft.width}×${draft.height}` : "dimensions n/a"}
+              <p className="mt-1 text-[11px] text-ink-mute">
+                {draft.ratio ?? "rasio n/a"} ·{" "}
+                {draft.durationS ? `${draft.durationS.toFixed(1)}s` : "durasi n/a"} ·{" "}
+                {draft.width && draft.height ? `${draft.width}×${draft.height}` : "dimensi n/a"}
               </p>
 
               <div className="mt-2 grid gap-2 sm:grid-cols-3">
                 <label className="block">
                   <span className="font-mono text-[9px] uppercase tracking-[0.12em] text-ink/70">
-                    Photo slots
+                    Slot foto
                   </span>
                   <input
                     type="number"
@@ -209,12 +207,12 @@ export function LinkImporter() {
                       setSlots(Math.max(1, Math.min(12, Number(event.target.value) || 1)));
                       setReady(false);
                     }}
-                    className="mt-1 h-9 w-full rounded-xl border border-line bg-paper px-2 font-mono text-[12px]"
+                    className="mt-1 h-9 w-full rounded-xl border border-line bg-paper px-2.5 text-[12px]"
                   />
                 </label>
                 <label className="block">
                   <span className="font-mono text-[9px] uppercase tracking-[0.12em] text-ink/70">
-                    Aspect ratio
+                    Rasio
                   </span>
                   <select
                     value={ratio}
@@ -222,7 +220,7 @@ export function LinkImporter() {
                       setRatio(event.target.value);
                       setReady(false);
                     }}
-                    className="mt-1 h-9 w-full rounded-xl border border-line bg-paper px-2 font-mono text-[12px]"
+                    className="mt-1 h-9 w-full rounded-xl border border-line bg-paper px-2.5 text-[12px]"
                   >
                     {["9:16", "16:9", "4:5", "1:1", "3:4", "4:3"].map((option) => (
                       <option key={option} value={option}>
@@ -233,7 +231,7 @@ export function LinkImporter() {
                 </label>
                 <label className="block">
                   <span className="font-mono text-[9px] uppercase tracking-[0.12em] text-ink/70">
-                    Runtime (s)
+                    Durasi (dtk)
                   </span>
                   <input
                     type="number"
@@ -246,22 +244,22 @@ export function LinkImporter() {
                       setDuration(event.target.value);
                       setReady(false);
                     }}
-                    className="mt-1 h-9 w-full rounded-xl border border-line bg-paper px-2 font-mono text-[12px]"
+                    className="mt-1 h-9 w-full rounded-xl border border-line bg-paper px-2.5 text-[12px]"
                   />
                 </label>
               </div>
 
               {draft.templateLink ? (
-                <div className="mt-2 rounded-xl border border-line bg-green px-2 py-1.5">
-                  <p className="font-mono text-[9px] font-bold uppercase tracking-[0.14em]">
-                    Template link found in the caption
+                <div className="mt-2 rounded-xl border border-line bg-green px-2.5 py-2">
+                  <p className="text-[11px] font-semibold">
+                    Link template ketemu di caption
                   </p>
                   <div className="mt-1 flex flex-wrap items-center gap-1.5">
                     <a
                       href={draft.templateLink}
                       target="_blank"
                       rel="noreferrer noopener"
-                      className="underline-link font-mono text-[10px]"
+                      className="underline-link break-all text-[11px]"
                     >
                       {draft.templateLink}
                     </a>
@@ -273,21 +271,21 @@ export function LinkImporter() {
                       }}
                       className="btn btn-sm btn-paper"
                     >
-                      Read it
+                      Baca
                     </button>
                   </div>
                 </div>
               ) : null}
 
-              <div className="mt-2 rounded-xl border border-line bg-paper-dim px-2 py-1.5">
-                <p className="font-mono text-[9px] font-bold uppercase tracking-[0.14em]">
-                  What the source actually published
+              <div className="mt-2 rounded-xl border border-line bg-paper-dim px-2.5 py-2">
+                <p className="text-[11px] font-semibold">
+                  Yang benar-benar dipublikasikan sumbernya
                 </p>
                 <ul className="mt-1 space-y-0.5">
                   {draft.notes.map((note, index) => (
                     <li
                       key={index}
-                      className="flex gap-1.5 text-[11px] leading-relaxed text-ink/75"
+                      className="flex gap-1.5 text-[11.5px] leading-relaxed text-ink-soft"
                     >
                       <span aria-hidden="true">·</span>
                       {note}
@@ -306,7 +304,7 @@ export function LinkImporter() {
                   className={cn("btn btn-sm btn-primary", ready && "bg-green")}
                 >
                   <Wand2 className="h-3.5 w-3.5" strokeWidth={3} />
-                  {ready ? "Workbench is open below" : "Open the workbench"}
+                  {ready ? "Workbench terbuka di bawah" : "Buka workbench"}
                 </button>
                 <a
                   href={draft.sourceUrl}
@@ -315,7 +313,7 @@ export function LinkImporter() {
                   className="btn btn-sm btn-paper"
                 >
                   <ArrowUpRight className="h-3.5 w-3.5" strokeWidth={3} />
-                  Open the source
+                  Buka sumbernya
                 </a>
                 {partial ? (
                   <button
@@ -326,7 +324,7 @@ export function LinkImporter() {
                     }}
                     className="btn btn-sm btn-paper"
                   >
-                    Continue by hand
+                    Lanjut manual
                   </button>
                 ) : null}
               </div>

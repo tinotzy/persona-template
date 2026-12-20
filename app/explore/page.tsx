@@ -30,9 +30,9 @@ export default async function ExplorePage({
   return (
     <>
       <CollectionHeader
-        eyebrow="Catalog"
-        title="The whole index"
-        description="Every record Persona Template holds, filterable by application, aspect ratio, runtime and photo slots. Metadata is mirrored from the public template index; missing fields are shown as missing."
+        eyebrow="Katalog"
+        title="Seluruh indeks"
+        description="Semua record yang Persona Template pegang, bisa difilter per aplikasi, rasio, durasi, dan jumlah slot foto. Metadata dicerminkan dari indeks publik — field yang nggak ada ditandai nggak ada."
         facts={[
           { label: "Records", value: formatCount(stats.total) },
           { label: "CapCut", value: formatCount(stats.capcut) },

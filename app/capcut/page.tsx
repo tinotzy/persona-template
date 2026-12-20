@@ -12,7 +12,7 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: "CapCut templates",
   description:
-    "Browse CapCut templates indexed by Persona Template: photo slot counts, aspect ratios, runtimes and MP4 previews straight from the published catalog.",
+    "Telusuri template CapCut yang diindeks Persona Template: jumlah slot foto, rasio, durasi, dan preview MP4 langsung dari katalog publik.",
   alternates: { canonical: "/capcut" },
 };
 
@@ -40,7 +40,7 @@ export default async function CapCutPage({
       <CollectionHeader
         accent="blue"
         eyebrow="CapCut"
-        title="CapCut templates"
+        title="Template CapCut"
         description={APP_META.capcut.blurb}
         breadcrumb={[{ href: "/explore", label: "Catalog" }]}
         facts={[

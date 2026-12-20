@@ -59,14 +59,14 @@ export function SiteHeader({ recordCount }: { recordCount: number }) {
         href="#main"
         className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[80] focus:border focus:border-ink focus:bg-yellow focus:px-4 focus:py-2 focus:font-mono focus:text-xs focus:uppercase"
       >
-        Skip to content
+        Lompat ke konten
       </a>
 
       <header className="sticky top-0 z-50 border-b border-line bg-paper/95 backdrop-blur">
         <div className="shell flex h-16 items-center justify-between gap-4">
           <Logo />
 
-          <nav className="hidden items-center gap-1 lg:flex" aria-label="Primary">
+          <nav className="hidden items-center gap-1 lg:flex" aria-label="Navigasi utama">
             {NAV.map((item) => (
               <Link
                 key={item.href}
@@ -93,7 +93,7 @@ export function SiteHeader({ recordCount }: { recordCount: number }) {
               type="button"
               onClick={() => setSearchOpen(true)}
               className="group hidden h-10 items-center gap-2 rounded-xl border border-line bg-paper px-3 shadow-punch transition-[transform,box-shadow] hover:-translate-x-[1px] hover:-translate-y-[1px] hover:shadow-card active:translate-x-[2px] active:translate-y-[2px] active:shadow-none sm:flex"
-              aria-label="Open search"
+              aria-label="Buka pencarian"
             >
               <Search className="h-4 w-4" strokeWidth={2.6} />
               <span className="font-mono text-[10px] uppercase tracking-[0.18em]">Search</span>
@@ -106,7 +106,7 @@ export function SiteHeader({ recordCount }: { recordCount: number }) {
               type="button"
               onClick={() => setSearchOpen(true)}
               className="grid h-9 w-9 place-items-center rounded-full border border-line bg-paper-dim text-ink sm:hidden"
-              aria-label="Open search"
+              aria-label="Buka pencarian"
             >
               <Search className="h-4 w-4" strokeWidth={2.6} />
             </button>
@@ -125,7 +125,7 @@ export function SiteHeader({ recordCount }: { recordCount: number }) {
               className="grid h-9 w-9 place-items-center rounded-full border border-line bg-paper-dim lg:hidden"
               aria-expanded={menuOpen}
               aria-controls="mobile-menu"
-              aria-label={menuOpen ? "Close menu" : "Open menu"}
+              aria-label={menuOpen ? "Tutup menu" : "Buka menu"}
             >
               {menuOpen ? (
                 <X className="h-5 w-5" strokeWidth={3} />
@@ -182,11 +182,11 @@ export function SiteHeader({ recordCount }: { recordCount: number }) {
                 className="btn btn-primary mt-4 h-12 w-full"
               >
                 <Search className="h-4 w-4" strokeWidth={3} />
-                Search the index
+                Cari template
               </button>
 
               <p className="mt-auto pt-8 text-[11px] text-ink-mute">
-                {recordCount} records indexed · Persona Template
+                {recordCount} record terindeks · Persona Template
               </p>
             </div>
           </div>

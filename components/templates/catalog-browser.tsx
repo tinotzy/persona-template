@@ -126,7 +126,7 @@ export function CatalogBrowser({
         if (requestId !== requestIdRef.current) return;
         setStatus("error");
         setErrorMessage(
-          error instanceof Error ? error.message : "The catalog request failed.",
+          error instanceof Error ? error.message : "Request katalog gagal.",
         );
       }
     },
@@ -204,7 +204,7 @@ export function CatalogBrowser({
       const pick = data.items?.[0];
       if (pick) router.push(`/t/${pick.id}`);
     } catch {
-      setErrorMessage("Could not pull a random pick. Try again in a second.");
+      setErrorMessage("Nggak bisa ambil pilihan acak. Coba lagi sebentar.");
     }
   }, [router]);
 
@@ -279,7 +279,7 @@ export function CatalogBrowser({
               type="search"
               value={searchDraft}
               onChange={(event) => setSearchDraft(event.target.value)}
-              placeholder="SEARCH TITLE, CREATOR, SONG OR ID"
+              placeholder="Cari judul, kreator, lagu, atau ID"
               aria-label="Search templates"
               className="field pl-10 pr-10"
             />
@@ -303,17 +303,17 @@ export function CatalogBrowser({
               aria-expanded={filtersOpen}
               aria-controls="catalog-filters"
             >
-              <Filter className="h-4 w-4" strokeWidth={2.8} />
-              Filters
+              <Filter className="h-4 w-4" strokeWidth={2.2} />
+              Filter
               {activeChips.length > 0 ? (
-                <span className="grid h-5 min-w-5 place-items-center rounded-xl border border-line bg-yellow px-1 font-mono text-[10px]">
+                <span className="grid h-5 min-w-5 place-items-center rounded-full bg-accent px-1 text-[10px] font-bold text-paper">
                   {activeChips.length}
                 </span>
               ) : null}
             </button>
 
             <label className="sr-only" htmlFor="sort-select">
-              Sort templates
+              Urutkan template
             </label>
             <select
               id="sort-select"
@@ -338,10 +338,10 @@ export function CatalogBrowser({
               type="button"
               onClick={surpriseMe}
               className="btn btn-accent h-11 px-3"
-              title="Open a random template from the index"
+              title="Buka template acak dari indeks"
             >
-              <Shuffle className="h-4 w-4" strokeWidth={2.8} />
-              <span className="hidden sm:inline">Random</span>
+              <Shuffle className="h-4 w-4" strokeWidth={2.2} />
+              <span className="hidden sm:inline">Acak</span>
             </button>
           </div>
         </div>
@@ -357,11 +357,11 @@ export function CatalogBrowser({
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             {!lockedApp ? (
               <div>
-                <span className="eyebrow mb-1.5 block text-ink-mute">Application</span>
+                <span className="eyebrow mb-1.5 block text-ink-mute">Aplikasi</span>
                 <div className="flex gap-1.5">
                   {(
                     [
-                      { value: "all", label: "All" },
+                      { value: "all", label: "Semua" },
                       { value: "capcut", label: "CapCut" },
                       { value: "alight-motion", label: "Alight" },
                     ] as const
@@ -374,10 +374,10 @@ export function CatalogBrowser({
                       }
                       aria-pressed={filters.app === option.value}
                       className={cn(
-                        "flex-1 rounded-xl border border-line px-2 py-2 font-mono text-[10px] uppercase tracking-[0.12em] transition-colors",
+                        "flex-1 rounded-full border border-line px-2 py-2 text-[11.5px] font-semibold transition-colors",
                         filters.app === option.value
                           ? "bg-ink text-paper"
-                          : "bg-paper hover:bg-yellow",
+                          : "bg-paper hover:bg-paper-dim",
                       )}
                     >
                       {option.label}
@@ -389,7 +389,7 @@ export function CatalogBrowser({
 
             <div>
               <label className="eyebrow mb-1.5 block text-ink-mute" htmlFor="ratio-select">
-                Aspect ratio
+                Rasio
               </label>
               <select
                 id="ratio-select"
@@ -401,7 +401,7 @@ export function CatalogBrowser({
               >
                 {facetOptions(meta.facets.ratios).map((facet) => (
                   <option key={facet.value} value={facet.value}>
-                    {facet.value === "all" ? "Any ratio" : facet.value} ({facet.count})
+                    {facet.value === "all" ? "Semua rasio" : facet.value} ({facet.count})
                   </option>
                 ))}
               </select>
@@ -409,7 +409,7 @@ export function CatalogBrowser({
 
             <div>
               <label className="eyebrow mb-1.5 block text-ink-mute" htmlFor="duration-select">
-                Duration
+                Durasi
               </label>
               <select
                 id="duration-select"
@@ -421,7 +421,7 @@ export function CatalogBrowser({
               >
                 {facetOptions(meta.facets.durations).map((facet) => (
                   <option key={facet.value} value={facet.value}>
-                    {facet.value === "all" ? "Any duration" : facet.label} ({facet.count})
+                    {facet.value === "all" ? "Semua durasi" : facet.label} ({facet.count})
                   </option>
                 ))}
               </select>
@@ -429,7 +429,7 @@ export function CatalogBrowser({
 
             <div>
               <label className="eyebrow mb-1.5 block text-ink-mute" htmlFor="slots-select">
-                Photo slots
+                Slot foto
               </label>
               <select
                 id="slots-select"
@@ -441,7 +441,7 @@ export function CatalogBrowser({
               >
                 {facetOptions(meta.facets.slots).map((facet) => (
                   <option key={facet.value} value={facet.value}>
-                    {facet.value === "all" ? "Any slot count" : facet.label} ({facet.count})
+                    {facet.value === "all" ? "Semua jumlah slot" : facet.label} ({facet.count})
                   </option>
                 ))}
               </select>
@@ -484,8 +484,8 @@ export function CatalogBrowser({
           {showSkeleton
             ? "Filtering…"
             : meta.total === 0
-              ? "No records match"
-              : `Showing ${rangeStart}–${rangeEnd} of ${meta.total} records`}
+              ? "Nggak ada record yang cocok"
+              : `Menampilkan ${rangeStart}–${rangeEnd} dari ${meta.total} record`}
         </p>
         <p className="font-mono text-[10px] uppercase tracking-[0.12em] text-ink-mute/80">
           Sorted by {SORT_OPTIONS.find((option) => option.value === filters.sort)?.label.toLowerCase() ?? "source order"}
@@ -536,7 +536,7 @@ export function CatalogBrowser({
               Reset filters
             </button>
             <button type="button" onClick={surpriseMe} className="btn btn-paper">
-              <Shuffle className="h-4 w-4" strokeWidth={2.8} />
+              <Shuffle className="h-4 w-4" strokeWidth={2.2} />
               Surprise me
             </button>
           </div>
@@ -573,11 +573,11 @@ export function CatalogBrowser({
                 {status === "loadingMore" ? (
                   <Loader2 className="h-4 w-4 animate-spin" strokeWidth={3} />
                 ) : null}
-                {status === "loadingMore" ? "Loading" : "Load more records"}
+                {status === "loadingMore" ? "Memuat" : "Muat record lagi"}
               </button>
             ) : (
               <p className="rounded-xl border border-line bg-paper px-4 py-2 font-mono text-[10px] uppercase tracking-[0.18em] text-ink-mute">
-                End of the index — {meta.total} records
+                Sampai sini dulu — {meta.total} record
               </p>
             )}
             {status === "error" && items.length > 0 ? (

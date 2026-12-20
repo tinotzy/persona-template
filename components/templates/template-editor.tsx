@@ -457,7 +457,7 @@ export function TemplateEditor({
 
     const mime = pickMime();
     if (!mime) {
-      setExportError("This browser cannot record video. Try Chrome, Edge or Safari 14.5+.");
+      setExportError("Browser ini nggak bisa merekam video. Coba Chrome, Edge, atau Safari 14.5+.");
       return;
     }
 
@@ -486,7 +486,7 @@ export function TemplateEditor({
       out.height = outSize.height;
       const octx = out.getContext("2d");
       if (!octx) {
-        setExportError("Could not create the export canvas in this browser.");
+        setExportError("Nggak bisa bikin canvas export di browser ini.");
         setExporting(false);
         return;
       }
@@ -545,7 +545,7 @@ export function TemplateEditor({
 
       const blob = new Blob(chunks, { type: mime });
       if (blob.size === 0) {
-        setExportError("The recording came back empty. Try again with fewer or smaller photos.");
+        setExportError("Hasil rekamannya kosong. Coba lagi dengan foto lebih sedikit atau lebih kecil.");
         setExporting(false);
         return;
       }
@@ -564,7 +564,7 @@ export function TemplateEditor({
       renderStatic(active);
     } catch (caught) {
       console.error("[editor] export failed", caught);
-      setExportError("Recording failed in this browser. Try Chrome on desktop or Android.");
+      setExportError("Perekaman gagal di browser ini. Coba Chrome di desktop atau Android.");
     } finally {
       setExporting(false);
     }
@@ -597,13 +597,13 @@ export function TemplateEditor({
             Photo workbench
           </span>
           <span className="tag bg-paper">
-            {slotCount === null ? "slot count n/a" : `${total} slots`}
+            {slotCount === null ? "jumlah slot n/a" : `${total} slot`}
           </span>
           <span className="tag bg-ink text-paper">{clipLength.toFixed(1)}s</span>
           <span className="tag bg-paper">{presetById(presetId).name}</span>
         </div>
-        <span className="font-mono text-[9px] uppercase tracking-[0.14em] text-ink/70">
-          on-device · nothing uploaded
+        <span className="text-[10.5px] text-ink-mute">
+          on-device · nggak ada yang diunggah
         </span>
       </div>
 
@@ -612,7 +612,7 @@ export function TemplateEditor({
         <div className="lg:col-span-7">
           <div
             role="group"
-            aria-label="Photo workbench preview"
+            aria-label="Preview workbench foto"
             onDragOver={(event) => {
               event.preventDefault();
               setDragging(true);
@@ -625,7 +625,7 @@ export function TemplateEditor({
             }}
             className={cn(
               "relative mx-auto overflow-hidden rounded-xl border border-line bg-ink",
-              dragging && "outline outline-[3px] outline-offset-[-6px] outline-yellow",
+              dragging && "ring-2 ring-accent ring-offset-2",
             )}
             style={{ maxWidth: `calc(70vh * ${aspect})` }}
           >
@@ -637,7 +637,7 @@ export function TemplateEditor({
               aria-label={`${total}-slot preview at ${ratio ?? "the source ratio"}`}
             />
 
-            <div className="pointer-events-none absolute left-2 top-2 grid h-7 min-w-7 place-items-center rounded-xl border border-line bg-yellow px-1 font-mono text-[10px] font-bold">
+            <div className="pointer-events-none absolute left-2 top-2 grid h-7 min-w-7 place-items-center rounded-full bg-paper/90 px-1.5 text-[11px] font-bold text-ink backdrop-blur">
               {active + 1}/{total}
             </div>
 
@@ -648,8 +648,8 @@ export function TemplateEditor({
                   onClick={() => openPicker(null)}
                   className="btn btn-sm btn-primary"
                 >
-                  <Upload className="h-3.5 w-3.5" strokeWidth={3} />
-                  Choose photos
+                  <Upload className="h-3.5 w-3.5" strokeWidth={2.4} />
+                  Pilih foto
                 </button>
               </div>
             ) : null}
@@ -668,7 +668,7 @@ export function TemplateEditor({
                   ) : (
                     <Play className="h-3.5 w-3.5" strokeWidth={3} />
                   )}
-                  {playing ? "Pause" : "Play"}
+                  {playing ? "Jeda" : "Putar"}
                 </button>
                 <button
                   type="button"
@@ -676,8 +676,8 @@ export function TemplateEditor({
                   className="btn btn-sm btn-paper"
                   aria-pressed={fit === "fit"}
                 >
-                  <Crop className="h-3.5 w-3.5" strokeWidth={3} />
-                  {fit === "fill" ? "Fill" : "Fit"}
+                  <Crop className="h-3.5 w-3.5" strokeWidth={2.4} />
+                  {fit === "fill" ? "Isi" : "Pas"}
                 </button>
               </div>
               <button
@@ -685,8 +685,8 @@ export function TemplateEditor({
                 onClick={() => openPicker(active)}
                 className="btn btn-sm btn-paper"
               >
-                <Pencil className="h-3.5 w-3.5" strokeWidth={3} />
-                Replace
+                <Pencil className="h-3.5 w-3.5" strokeWidth={2.4} />
+                Ganti
               </button>
             </div>
 
@@ -695,9 +695,9 @@ export function TemplateEditor({
                 <div className="w-full max-w-xs text-center">
                   <Loader2 className="mx-auto h-6 w-6 animate-spin" strokeWidth={3} />
                   <p className="mt-2 font-mono text-[10px] uppercase tracking-[0.16em]">
-                    Recording {Math.round(exportProgress * 100)}%
+                    Merekam {Math.round(exportProgress * 100)}%
                   </p>
-                  <div className="mt-2 h-2 border-2 border-paper">
+                  <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-paper/25">
                     <div
                       className="h-full bg-yellow"
                       style={{ width: `${Math.round(exportProgress * 100)}%` }}
@@ -784,7 +784,7 @@ export function TemplateEditor({
                         type="button"
                         onClick={() => openPicker(index)}
                         aria-label={`Replace photo in slot ${index + 1}`}
-                        className="absolute bottom-0 right-0 grid h-6 w-6 place-items-center rounded-xl border border-line bg-paper transition-colors hover:bg-blue"
+                        className="absolute bottom-0 right-0 grid h-6 w-6 place-items-center rounded-full border border-line bg-paper transition-colors hover:bg-blue"
                       >
                         <Pencil className="h-3 w-3" strokeWidth={3} />
                       </button>
@@ -794,12 +794,12 @@ export function TemplateEditor({
                       type="button"
                       onClick={() => openPicker(index)}
                       aria-label={`Add photo to slot ${index + 1}`}
-                      className="grid h-full w-full place-items-center transition-colors hover:bg-yellow"
+                      className="grid h-full w-full place-items-center transition-colors hover:bg-paper"
                     >
                       <ImagePlus className="h-5 w-5 text-ink/55" strokeWidth={2.4} />
                     </button>
                   )}
-                  <span className="pointer-events-none absolute bottom-0 left-0 grid h-5 min-w-5 place-items-center border-r-2 border-t-2 border-ink bg-paper px-1 font-mono text-[9px] font-bold">
+                  <span className="pointer-events-none absolute bottom-0 left-0 grid h-5 min-w-5 place-items-center rounded-tr-lg bg-paper/90 px-1 text-[9px] font-bold backdrop-blur">
                     {index + 1}
                   </span>
                 </div>
@@ -839,7 +839,7 @@ export function TemplateEditor({
                       value={activeFraming[key]}
                       onChange={(event) => patchFraming({ [key]: Number(event.target.value) })}
                       aria-label={`${label} for slot ${active + 1}`}
-                      className="h-2 flex-1 cursor-pointer accent-[#151515]"
+                      className="h-1.5 flex-1 cursor-pointer accent-[#6C5CE7]"
                     />
                     <span className="w-9 text-right font-mono text-[9px] tabular-nums text-ink/60">
                       {activeFraming[key].toFixed(2)}
@@ -849,7 +849,7 @@ export function TemplateEditor({
               </div>
             ) : (
               <p className="mt-1.5 font-mono text-[9px] uppercase tracking-[0.1em] text-ink/60">
-                Add a photo to this slot to frame it.
+                Masukkan foto ke slot ini buat atur framing.
               </p>
             )}
           </div>
@@ -864,7 +864,7 @@ export function TemplateEditor({
           ) : null}
 
           <div className="mt-3 rounded-xl border border-line bg-paper-dim px-2.5 py-2">
-            <p className="font-mono text-[9px] font-bold uppercase tracking-[0.16em]">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-ink-mute">
               Render engine v1 · preset
             </p>
             <div className="mt-2 grid grid-cols-2 gap-1.5" role="group" aria-label="Render preset">
@@ -889,7 +889,7 @@ export function TemplateEditor({
                     <span
                       aria-hidden="true"
                       className="mt-1 block h-1 w-full border border-line"
-                      style={{ backgroundColor: selected ? preset.accent : "#F5F0E6" }}
+                      style={{ backgroundColor: selected ? preset.accent : "#ECEEF2" }}
                     />
                   </button>
                 );
@@ -962,7 +962,7 @@ export function TemplateEditor({
             ) : (
               <SquareStack className="h-4 w-4" strokeWidth={2.8} />
             )}
-            {exporting ? `Recording ${Math.round(exportProgress * 100)}%` : "Export preview video"}
+            {exporting ? `Merekam ${Math.round(exportProgress * 100)}%` : "Export video preview"}
           </button>
 
           {exportError ? (
@@ -977,40 +977,39 @@ export function TemplateEditor({
           {result ? (
             <div className="mt-2 rounded-xl border border-line bg-green px-3 py-2.5">
               <p className="font-mono text-[9px] font-bold uppercase tracking-[0.16em]">
-                Clip ready · {formatBytes(result.size)} · {result.ext.toUpperCase()}
+                Klip siap · {formatBytes(result.size)} · {result.ext.toUpperCase()}
               </p>
               <a
                 href={result.url}
                 download={`${fileName}.${result.ext}`}
                 className="btn btn-sm btn-paper mt-2 w-full"
               >
-                <Download className="h-3.5 w-3.5" strokeWidth={3} />
-                Save {fileName}.{result.ext}
+                <Download className="h-3.5 w-3.5" strokeWidth={2.4} />
+                Simpan {fileName}.{result.ext}
               </a>
               <p className="mt-1.5 font-mono text-[9px] uppercase tracking-[0.1em] text-ink/70">
-                {presetById(presetId).name} · {total} slots · {clipLength.toFixed(1)}s · {fit} crop
+                {presetById(presetId).name} · {total} slot · {clipLength.toFixed(1)}s · crop {fit}
               </p>
               <p className="mt-0.5 font-mono text-[9px] uppercase tracking-[0.1em] text-ink/70">
-                {result.spec} · {quality === "source" ? "source resolution" : quality === "1080" ? "1080p" : "720p"}
+                {result.spec} · {quality === "source" ? "resolusi asli" : quality === "1080" ? "1080p" : "720p"}
               </p>
             </div>
           ) : null}
 
           <div className="mt-3 rounded-xl border border-line bg-blue px-3 py-2.5">
-            <p className="flex items-center gap-1.5 font-mono text-[9px] font-bold uppercase tracking-[0.16em]">
-              <ShieldCheck className="h-3.5 w-3.5" strokeWidth={2.8} />
-              What this export is
+            <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.1em]">
+              <ShieldCheck className="h-3.5 w-3.5" strokeWidth={2.2} />
+              Export ini apa
             </p>
-            <p className="mt-1.5 text-[11px] leading-relaxed text-ink/80">
-              Your photos, this record&apos;s slot count, ratio and runtime, drawn by{" "}
-              <strong>our own render engine</strong> with the{" "}
-              <strong>{presetById(presetId).name}</strong> preset ({transitionLabel(plan)}). It is
-              not the{" "}
-              {appLabel} template&apos;s own transitions — those live only in the source project —
-              and nothing is uploaded.
+            <p className="mt-1.5 text-[11.5px] leading-relaxed text-ink-soft">
+              Fotomu, jumlah slot record ini, rasio, dan durasinya, digambar oleh{" "}
+              <strong>render engine kami sendiri</strong> dengan preset{" "}
+              <strong>{presetById(presetId).name}</strong> ({transitionLabel(plan)}). Ini bukan
+              transisi asli template {appLabel} — itu cuma ada di project sumbernya — dan nggak
+              ada file yang diunggah.
             </p>
-            <p className="mt-2 font-mono text-[9px] uppercase tracking-[0.12em] text-ink/70">
-              Record #{templateId} · {playing ? "playing" : exporting ? "recording" : "idle"}
+            <p className="mt-2 text-[10.5px] text-ink-mute">
+              Record #{templateId} · {playing ? "memutar" : exporting ? "merekam" : "idle"}
             </p>
             <a
               href={sourceEditorUrl}
@@ -1018,11 +1017,11 @@ export function TemplateEditor({
               rel="noreferrer noopener"
               className="btn btn-sm btn-paper mt-2.5 w-full"
             >
-              <ArrowUpRight className="h-3.5 w-3.5" strokeWidth={3} />
-              Open the real editor on the source
+              <ArrowUpRight className="h-3.5 w-3.5" strokeWidth={2.4} />
+              Buka editor asli di sumbernya
             </a>
             <p className="mt-1 font-mono text-[9px] uppercase leading-relaxed tracking-[0.1em] text-ink/70">
-              Real transitions + HD render happen there, with the same photo slots.
+              Transisi asli + render HD terjadi di sana, dengan slot foto yang sama.
             </p>
           </div>
         </div>

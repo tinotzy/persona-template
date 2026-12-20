@@ -80,6 +80,9 @@ effect:
   Neo-Brutalist palette names are remapped in `tailwind.config.ts` (`yellow`, `blue`, `coral`,
   `green` now resolve to soft tints), so every existing surface picked up the new look without
   rewriting its markup.
+- Indonesian UI throughout the storefront (nav, hero, cards, detail, workbench,
+  search, errors); the admin desk and code comments stay in English so the
+  internals remain easy to maintain.
 - Home mirrors the "paste a link / pick a template" flow: headline, two entry cards, a specimen
   card with a play badge, then the catalog grid with `N foto` and runtime pills on each cover.
 - GSAP + ScrollTrigger motion: hero entrance, word-mask text reveal, staggered cards,

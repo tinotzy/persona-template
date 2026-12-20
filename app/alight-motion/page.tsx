@@ -46,7 +46,7 @@ export default async function AlightMotionPage({
       <CollectionHeader
         accent="coral"
         eyebrow="Alight Motion"
-        title="Alight Motion presets"
+        title="Preset Alight Motion"
         description={APP_META["alight-motion"].blurb}
         breadcrumb={[{ href: "/explore", label: "Catalog" }]}
         facts={[

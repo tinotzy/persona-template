@@ -9,9 +9,9 @@ import { formatCount } from "@/lib/format";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Search templates",
+  title: "Cari template",
   description:
-    "Search the Persona Template index by title, creator handle, song or template ID across CapCut and Alight Motion.",
+    "Cari di indeks Persona Template lewat judul, handle kreator, lagu, atau ID template — CapCut dan Alight Motion.",
   alternates: { canonical: "/search" },
   robots: { index: false, follow: true },
 };
@@ -29,8 +29,8 @@ export default async function SearchPage({
     <>
       <CollectionHeader
         eyebrow="Search"
-        title={term ? `Results for “${term}”` : "Search the index"}
-        description="Search runs against titles, creator handles, song credits and template IDs. It only returns records that exist in the loaded catalog."
+        title={term ? `Hasil untuk “${term}”` : "Cari di indeks"}
+        description="Pencarian mencocokkan judul, handle kreator, kredit lagu, dan ID template. Yang keluar cuma record yang memang ada di katalog."
         facts={[
           { label: "Matches", value: formatCount(result.total) },
           { label: "CapCut", value: formatCount(stats.capcut) },
@@ -43,7 +43,7 @@ export default async function SearchPage({
         <CatalogBrowser
           initial={result}
           initialQuery={result.query}
-          emptyMessage="Nothing in the index matches that search. Try a shorter term, a creator handle, or a template ID."
+          emptyMessage="Nggak ada yang cocok. Coba kata yang lebih pendek, handle kreator, atau ID template."
         />
       </div>
     </>

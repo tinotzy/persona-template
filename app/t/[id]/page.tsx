@@ -98,17 +98,17 @@ export default async function TemplateDetailPage({ params }: PageProps) {
           : `${duration}${formatSeconds(template.durationS) ? ` · ${formatSeconds(template.durationS)}` : ""}`,
     },
     {
-      label: "Photo slots",
+      label: "Slot foto",
       value:
         template.slots === null
           ? null
           : `${template.slots} ${template.slots === 1 ? "slot" : "slots"}`,
     },
     { label: "Tier", value: template.tier },
-    { label: "Package", value: template.packageId, mono: true },
+    { label: "Paket", value: template.packageId, mono: true },
     {
-      label: "MP4 preview",
-      value: template.previewUrl ? "Published" : "Not published",
+      label: "Preview MP4",
+      value: template.previewUrl ? "Terbit" : "Nggak terbit",
     },
   ];
 
@@ -147,37 +147,37 @@ export default async function TemplateDetailPage({ params }: PageProps) {
       />
 
       {/* --------------------------------------------------------------- head */}
-      <header className="border-b-[3px] border-ink bg-paper">
+      <header className="border-b border-line bg-paper">
         <div className="shell py-7">
           <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-2">
             <Link
               href="/"
-              className="font-mono text-[10px] uppercase tracking-[0.18em] text-ink-mute hover:text-ink"
+              className="text-[12px] font-medium text-ink-mute hover:text-ink"
             >
-              Home
+              Beranda
             </Link>
             <span aria-hidden="true" className="text-ink/30">
               /
             </span>
             <Link
               href="/explore"
-              className="font-mono text-[10px] uppercase tracking-[0.18em] text-ink-mute hover:text-ink"
+              className="text-[12px] font-medium text-ink-mute hover:text-ink"
             >
-              Catalog
+              Katalog
             </Link>
             <span aria-hidden="true" className="text-ink/30">
               /
             </span>
             <Link
               href={appHref}
-              className="font-mono text-[10px] uppercase tracking-[0.18em] text-ink-mute hover:text-ink"
+              className="text-[12px] font-medium text-ink-mute hover:text-ink"
             >
               {template.appLabel}
             </Link>
             <span aria-hidden="true" className="text-ink/30">
               /
             </span>
-            <span className="font-mono text-[10px] uppercase tracking-[0.18em]">
+            <span className="text-[12px] font-semibold text-ink">
               #{template.id}
             </span>
           </nav>
@@ -185,10 +185,10 @@ export default async function TemplateDetailPage({ params }: PageProps) {
           <div className="mt-5 flex flex-wrap items-center gap-2">
             <AppTag app={template.app} />
             <span className="tag bg-paper-deep">#{template.id}</span>
-            {template.featured ? <span className="tag bg-yellow">Editor’s pick</span> : null}
+            {template.featured ? <span className="tag bg-yellow">Pilihan editor</span> : null}
             {template.tier ? <span className="tag bg-green">{template.tier}</span> : null}
             {template.variants.length > 1 ? (
-              <span className="tag bg-blue">{template.variants.length} ratios</span>
+              <span className="tag bg-blue">{template.variants.length} rasio</span>
             ) : null}
           </div>
 
@@ -218,16 +218,16 @@ export default async function TemplateDetailPage({ params }: PageProps) {
 
           <div className="mt-5 grid gap-4 sm:grid-cols-2">
             {/* creator */}
-            <section className="rounded-xl border border-line bg-paper p-4 shadow-card">
-              <h2 className="flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.2em] text-ink-mute">
-                <UserRound className="h-3.5 w-3.5" strokeWidth={2.8} />
-                Creator
+            <section className="rounded-2xl border border-line bg-paper p-4">
+              <h2 className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.1em] text-ink-mute">
+                <UserRound className="h-3.5 w-3.5" strokeWidth={2.2} />
+                Kreator
               </h2>
               {handle || template.creatorName ? (
                 <div className="mt-3 flex items-center gap-3">
                   <span
                     aria-hidden="true"
-                    className="grid h-11 w-11 shrink-0 place-items-center rounded-xl border border-line bg-blue font-display text-sm"
+                    className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-blue text-[13px] font-bold"
                   >
                     {initialsOf(template.creatorHandle ?? template.creatorName)}
                   </span>
@@ -244,7 +244,7 @@ export default async function TemplateDetailPage({ params }: PageProps) {
                 </div>
               ) : (
                 <p className="mt-3 text-sm text-ink-mute">
-                  No creator credit was published for this record.
+                  Record ini nggak mencantumkan kredit kreator.
                 </p>
               )}
               {handle && template.creatorHandle ? (
@@ -252,19 +252,19 @@ export default async function TemplateDetailPage({ params }: PageProps) {
                   href={`https://www.tiktok.com/@${encodeURIComponent(template.creatorHandle)}`}
                   target="_blank"
                   rel="noreferrer noopener"
-                  className="mt-3 inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.14em] underline decoration-2 underline-offset-4 hover:text-coral-deep"
+                  className="mt-3 inline-flex items-center gap-1.5 text-[11.5px] font-semibold text-accent underline underline-offset-4 hover:text-accent-deep"
                 >
-                  Open TikTok profile
-                  <ArrowUpRight className="h-3 w-3" strokeWidth={3} />
+                  Buka profil TikTok
+                  <ArrowUpRight className="h-3 w-3" strokeWidth={2.4} />
                 </a>
               ) : null}
             </section>
 
             {/* songs */}
-            <section className="rounded-xl border border-line bg-paper p-4 shadow-card">
-              <h2 className="flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.2em] text-ink-mute">
-                <Music2 className="h-3.5 w-3.5" strokeWidth={2.8} />
-                Song credit
+            <section className="rounded-2xl border border-line bg-paper p-4">
+              <h2 className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.1em] text-ink-mute">
+                <Music2 className="h-3.5 w-3.5" strokeWidth={2.2} />
+                Kredit lagu
               </h2>
               {template.songs.length > 0 ? (
                 <ul className="mt-3 flex flex-wrap gap-1.5">
@@ -276,7 +276,7 @@ export default async function TemplateDetailPage({ params }: PageProps) {
                 </ul>
               ) : (
                 <p className="mt-3 text-sm text-ink-mute">
-                  No song metadata was recorded upstream for this template.
+                  Sumbernya nggak mencatat metadata lagu buat template ini.
                 </p>
               )}
             </section>
@@ -284,13 +284,13 @@ export default async function TemplateDetailPage({ params }: PageProps) {
 
           {variants.length > 0 ? (
             <section className="mt-5 rounded-xl border border-line bg-paper shadow-card">
-              <div className="flex items-center justify-between gap-2 border-b-[3px] border-ink bg-blue px-4 py-2.5">
-                <h2 className="font-mono text-[10px] uppercase tracking-[0.2em]">
-                  More in this package
+              <div className="flex items-center justify-between gap-2 border-b border-line bg-blue/60 px-4 py-2.5">
+                <h2 className="text-[11px] font-semibold uppercase tracking-[0.1em] text-ink-mute">
+                  Lainnya di paket ini
                 </h2>
-                <span className="tag bg-paper">{template.packageId ? `Package ${template.packageId}` : "Package"}</span>
+                <span className="tag bg-paper">{template.packageId ? `Paket ${template.packageId}` : "Paket"}</span>
               </div>
-              <ul className="divide-y-2 divide-ink/15">
+              <ul className="divide-y divide-line/70">
                 {variants.map((variant) => {
                   const local = dataset.byId.get(variant.id);
                   const href = local ? `/t/${variant.id}` : template.pageUrl;
@@ -304,12 +304,12 @@ export default async function TemplateDetailPage({ params }: PageProps) {
                           <span className="block truncate font-sans text-[13px] font-semibold">
                             {variant.title}
                           </span>
-                          <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-ink-mute">
-                            {variant.ratio ?? "ratio n/a"} · #{variant.id}
-                            {local ? "" : " · source page"}
+                          <span className="text-[11px] text-ink-mute">
+                            {variant.ratio ?? "rasio n/a"} · #{variant.id}
+                            {local ? "" : " · halaman sumber"}
                           </span>
                         </span>
-                        <ArrowUpRight className="h-4 w-4 shrink-0" strokeWidth={2.8} />
+                        <ArrowUpRight className="h-4 w-4 shrink-0 text-ink-mute" strokeWidth={2.2} />
                       </Link>
                     </li>
                   );
@@ -322,9 +322,9 @@ export default async function TemplateDetailPage({ params }: PageProps) {
         {/* ----------------------------------------------------------- aside */}
         <aside className="lg:col-span-5">
           <div className="space-y-4 lg:sticky lg:top-[88px]">
-            <div className="rounded-xl border border-line bg-ink p-4 text-paper shadow-card">
-              <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-paper/60">
-                Actions
+            <div className="rounded-2xl border border-line bg-paper p-4">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-ink-mute">
+                Aksi
               </p>
               <a
                 href={template.pageUrl}
@@ -332,8 +332,8 @@ export default async function TemplateDetailPage({ params }: PageProps) {
                 rel="noreferrer noopener"
                 className="btn btn-accent mt-3 w-full"
               >
-                Open original template
-                <ExternalLink className="h-4 w-4" strokeWidth={2.8} />
+                Buka template aslinya
+                <ExternalLink className="h-4 w-4" strokeWidth={2.4} />
               </a>
               <div className="mt-2 grid grid-cols-2 gap-2">
                 <a href="#media" className="btn btn-paper w-full">
@@ -342,69 +342,69 @@ export default async function TemplateDetailPage({ params }: PageProps) {
                 </a>
                 <CopyLink url={absoluteUrl(`/t/${template.id}`)} label="Copy link" />
               </div>
-              <a href="#workbench" className="btn btn-blue mt-2 w-full">
-                <Images className="h-3.5 w-3.5" strokeWidth={3} />
-                Make it yours
+              <a href="#workbench" className="btn mt-2 w-full">
+                <Images className="h-3.5 w-3.5" strokeWidth={2.4} />
+                Pakai dengan fotomu
               </a>
-              <p className="mt-3 text-xs leading-relaxed text-paper/60">
-                Persona Template indexes this record; the template itself lives on
-                the original source page.
+              <p className="mt-3 text-[11.5px] leading-relaxed text-ink-mute">
+                Persona Template cuma mengindeks record ini; template aslinya ada di
+                halaman sumber.
               </p>
             </div>
 
             <div className="rounded-xl border border-line bg-paper shadow-card">
-              <div className="flex items-center justify-between border-b-[3px] border-ink bg-yellow px-4 py-2.5">
-                <h2 className="font-mono text-[10px] font-bold uppercase tracking-[0.2em]">
-                  Spec sheet
+              <div className="flex items-center justify-between border-b border-line bg-paper-dim px-4 py-2.5">
+                <h2 className="text-[11px] font-semibold uppercase tracking-[0.1em] text-ink-mute">
+                  Spesifikasi
                 </h2>
-                <Clock className="h-3.5 w-3.5" strokeWidth={2.8} />
+                <Clock className="h-3.5 w-3.5 text-ink-mute" strokeWidth={2.2} />
               </div>
-              <dl className="divide-y-2 divide-ink/10">
+              <dl className="divide-y divide-line/70">
                 {specs.map((spec) => (
                   <div
                     key={spec.label}
                     className="flex items-start justify-between gap-4 px-4 py-2.5"
                   >
-                    <dt className="font-mono text-[10px] uppercase tracking-[0.14em] text-ink-mute">
+                    <dt className="text-[11.5px] text-ink-mute">
                       {spec.label}
                     </dt>
                     <dd
                       className={
                         spec.value === null
-                          ? "font-mono text-[11px] uppercase tracking-[0.08em] text-ink-mute/70"
-                          : `text-right font-mono text-[11px] font-bold uppercase tracking-[0.06em] ${spec.mono ? "text-ink" : ""}`
+                          ? "text-[12px] text-ink-mute/70"
+                          : `text-right text-[12px] font-semibold ${spec.mono ? "font-mono text-ink" : ""}`
                       }
                     >
-                      {spec.value ?? "Not published"}
+                      {spec.value ?? "Nggak diterbitkan"}
                     </dd>
                   </div>
                 ))}
               </dl>
-              <div className="flex items-center justify-between gap-2 border-t-[3px] border-ink px-4 py-2.5">
-                <span className="inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.14em] text-ink-mute">
-                  <Images className="h-3.5 w-3.5" strokeWidth={2.8} />
-                  {template.slots === null ? "Slots unknown" : `${template.slots} slots`}
+              <div className="flex items-center justify-between gap-2 border-t border-line px-4 py-2.5">
+                <span className="inline-flex items-center gap-1.5 text-[11.5px] text-ink-mute">
+                  <Images className="h-3.5 w-3.5" strokeWidth={2.2} />
+                  {template.slots === null ? "Slot nggak diketahui" : `${template.slots} slot`}
                 </span>
-                <span className="inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.14em] text-ink-mute">
-                  <Crop className="h-3.5 w-3.5" strokeWidth={2.8} />
-                  {template.ratio ?? "ratio n/a"}
+                <span className="inline-flex items-center gap-1.5 text-[11.5px] text-ink-mute">
+                  <Crop className="h-3.5 w-3.5" strokeWidth={2.2} />
+                  {template.ratio ?? "rasio n/a"}
                 </span>
               </div>
             </div>
 
             <div className="rounded-xl border border-line bg-paper-dim p-4">
-              <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-ink-mute">
-                Record provenance
+              <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-ink-mute">
+                Asal record
               </p>
-              <ul className="mt-2.5 space-y-1.5 font-mono text-[10px] uppercase leading-relaxed tracking-[0.08em] text-ink-mute">
+              <ul className="mt-2.5 space-y-1.5 text-[11.5px] leading-relaxed text-ink-mute">
                 <li>
-                  Source host:{" "}
+                  Host sumber:{" "}
                   <span className="text-ink">{new URL(dataset.meta.upstream).host}</span>
                 </li>
                 <li>
-                  Detail payload:{" "}
+                  Payload detail:{" "}
                   <span className="text-ink">
-                    {template.detailSynced ? "merged" : "catalog only"}
+                    {template.detailSynced ? "digabung" : "katalog saja"}
                   </span>
                 </li>
                 <li>
@@ -421,10 +421,10 @@ export default async function TemplateDetailPage({ params }: PageProps) {
               </ul>
               <Link
                 href={appHref}
-                className="mt-3 inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.14em] underline decoration-2 underline-offset-4 hover:text-coral-deep"
+                className="mt-3 inline-flex items-center gap-1.5 text-[11.5px] font-semibold text-accent hover:text-accent-deep"
               >
-                More from {appName}
-                <ArrowUpRight className="h-3 w-3" strokeWidth={3} />
+                Lebih banyak dari {appName}
+                <ArrowUpRight className="h-3 w-3" strokeWidth={2.4} />
               </Link>
             </div>
           </div>
@@ -435,11 +435,11 @@ export default async function TemplateDetailPage({ params }: PageProps) {
       <section id="workbench" className="shell mt-16 scroll-mt-24">
         <SectionHeading
           index="✦"
-          title="Make it yours"
+          title="Pakai dengan fotomu"
           description={
             template.slots === null
-              ? `This record does not publish a slot count. Drop your photos to build up to 12 frames at ${template.ratio ?? "the source ratio"}, preview the pacing and export a clip — all in your browser.`
-              : `Drop your photos into the ${template.slots} published slots, play the pacing at ${template.ratio ?? "the source ratio"} and export a clip. Rendering happens on your device, not ours.`
+              ? `Record ini nggak menerbitkan jumlah slot. Masukkan fotomu sampai 12 frame di ${template.ratio ?? "rasio sumbernya"}, cek pacing-nya, lalu export klipnya — semua di browser.`
+              : `Masukkan fotomu ke ${template.slots} slot yang terbit, cek pacing di ${template.ratio ?? "rasio sumbernya"}, lalu export klipnya. Rendering terjadi di perangkatmu, bukan di server kami.`
           }
         />
         <div className="mt-6">
@@ -461,11 +461,11 @@ export default async function TemplateDetailPage({ params }: PageProps) {
         <section className="shell mt-16">
           <SectionHeading
             index="✦"
-            title="Related templates"
+            title="Template terkait"
             description={
               template.relatedIds.length > 0
-                ? "Relations published alongside this template, resolved inside the current catalog."
-                : "No published relations for this record, so these are the closest comparable templates by app and ratio."
+                ? "Relasi yang diterbitkan bersama template ini, dicocokkan ke katalog sekarang."
+                : "Record ini nggak punya relasi terbit, jadi ini template paling mirip berdasarkan aplikasi dan rasio."
             }
           />
           <div data-stagger className="mt-6 grid grid-cols-2 gap-4 sm:gap-5 lg:grid-cols-4">

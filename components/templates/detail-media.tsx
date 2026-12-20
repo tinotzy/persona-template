@@ -41,7 +41,7 @@ export function DetailMedia({
   };
 
   return (
-    <div className="border-[3px] border-ink bg-paper shadow-hard">
+    <div className="rounded-xl border border-line bg-paper shadow-card">
       <div className="flex items-center justify-between gap-2 border-b-[3px] border-ink bg-paper px-3 py-2">
         <div className="flex gap-1.5" role="tablist" aria-label="Template media">
           <button
@@ -50,7 +50,7 @@ export function DetailMedia({
             aria-selected={mode === "cover"}
             onClick={() => setMode("cover")}
             className={cn(
-              "border-2 border-ink px-2.5 py-1.5 font-mono text-[10px] uppercase tracking-[0.14em] transition-colors",
+              "rounded-xl border border-line px-2.5 py-1.5 font-mono text-[10px] uppercase tracking-[0.14em] transition-colors",
               mode === "cover" ? "bg-ink text-paper" : "bg-paper hover:bg-yellow",
             )}
           >
@@ -63,7 +63,7 @@ export function DetailMedia({
             onClick={showPreview}
             disabled={!previewUrl}
             className={cn(
-              "border-2 border-ink px-2.5 py-1.5 font-mono text-[10px] uppercase tracking-[0.14em] transition-colors",
+              "rounded-xl border border-line px-2.5 py-1.5 font-mono text-[10px] uppercase tracking-[0.14em] transition-colors",
               mode === "preview" ? "bg-ink text-paper" : "bg-paper hover:bg-yellow",
               !previewUrl && "cursor-not-allowed opacity-40 hover:bg-paper",
             )}
@@ -103,13 +103,13 @@ export function DetailMedia({
             </div>
             {previewUrl ? (
               <span className="absolute inset-0 grid place-items-center">
-                <span className="grid h-16 w-16 place-items-center border-[3px] border-ink bg-yellow shadow-hard transition-transform duration-200 group-hover:scale-105">
+                <span className="grid h-16 w-16 place-items-center rounded-xl border border-line bg-yellow shadow-card transition-transform duration-200 group-hover:scale-105">
                   <Play className="h-6 w-6 translate-x-[2px]" fill="currentColor" strokeWidth={0} />
                 </span>
               </span>
             ) : null}
             {previewUrl ? (
-              <span className="absolute bottom-3 left-3 border-2 border-ink bg-paper px-2 py-1 font-mono text-[10px] uppercase tracking-[0.14em]">
+              <span className="absolute bottom-3 left-3 rounded-xl border border-line bg-paper px-2 py-1 font-mono text-[10px] uppercase tracking-[0.14em]">
                 Tap to play preview
               </span>
             ) : null}

@@ -577,7 +577,7 @@ export function TemplateEditor({
   const fileName = `persona-${templateId}-preview`;
 
   return (
-    <div className="border-[3px] border-ink bg-paper shadow-hard">
+    <div className="rounded-xl border border-line bg-paper shadow-card">
       <input
         ref={inputRef}
         type="file"
@@ -624,7 +624,7 @@ export function TemplateEditor({
               acceptFiles(event.dataTransfer.files, null);
             }}
             className={cn(
-              "relative mx-auto overflow-hidden border-[3px] border-ink bg-ink",
+              "relative mx-auto overflow-hidden rounded-xl border border-line bg-ink",
               dragging && "outline outline-[3px] outline-offset-[-6px] outline-yellow",
             )}
             style={{ maxWidth: `calc(70vh * ${aspect})` }}
@@ -637,7 +637,7 @@ export function TemplateEditor({
               aria-label={`${total}-slot preview at ${ratio ?? "the source ratio"}`}
             />
 
-            <div className="pointer-events-none absolute left-2 top-2 grid h-7 min-w-7 place-items-center border-[3px] border-ink bg-yellow px-1 font-mono text-[10px] font-bold">
+            <div className="pointer-events-none absolute left-2 top-2 grid h-7 min-w-7 place-items-center rounded-xl border border-line bg-yellow px-1 font-mono text-[10px] font-bold">
               {active + 1}/{total}
             </div>
 
@@ -723,7 +723,7 @@ export function TemplateEditor({
               onPointerDown={startScrub}
               onPointerMove={moveScrub}
               onKeyDown={keyScrub}
-              className="relative h-4 flex-1 cursor-pointer touch-none border-[3px] border-ink bg-paper focus:outline focus:outline-2 focus:outline-offset-2 focus:outline-ink"
+              className="relative h-4 flex-1 cursor-pointer touch-none rounded-xl border border-line bg-paper focus:outline focus:outline-2 focus:outline-offset-2 focus:outline-ink"
             >
               <div ref={barRef} className="h-full bg-ink" style={{ width: "0%" }} />
             </div>
@@ -759,7 +759,7 @@ export function TemplateEditor({
               <li key={index}>
                 <div
                   className={cn(
-                    "relative aspect-square overflow-hidden border-[3px] border-ink",
+                    "relative aspect-square overflow-hidden border border-line",
                     index === active ? "bg-yellow" : "bg-paper-dim",
                   )}
                 >
@@ -776,7 +776,7 @@ export function TemplateEditor({
                         type="button"
                         onClick={() => removeAt(index)}
                         aria-label={`Remove photo from slot ${index + 1}`}
-                        className="absolute right-0.5 top-0.5 grid h-6 w-6 place-items-center border-2 border-ink bg-paper transition-colors hover:bg-coral"
+                        className="absolute right-0.5 top-0.5 grid h-6 w-6 place-items-center rounded-xl border border-line bg-paper transition-colors hover:bg-coral"
                       >
                         <X className="h-3 w-3" strokeWidth={3} />
                       </button>
@@ -784,7 +784,7 @@ export function TemplateEditor({
                         type="button"
                         onClick={() => openPicker(index)}
                         aria-label={`Replace photo in slot ${index + 1}`}
-                        className="absolute bottom-0 right-0 grid h-6 w-6 place-items-center border-2 border-ink bg-paper transition-colors hover:bg-blue"
+                        className="absolute bottom-0 right-0 grid h-6 w-6 place-items-center rounded-xl border border-line bg-paper transition-colors hover:bg-blue"
                       >
                         <Pencil className="h-3 w-3" strokeWidth={3} />
                       </button>
@@ -807,7 +807,7 @@ export function TemplateEditor({
             ))}
           </ul>
 
-          <div className="mt-3 border-[3px] border-ink bg-paper-dim px-2.5 py-2">
+          <div className="mt-3 rounded-xl border border-line bg-paper-dim px-2.5 py-2">
             <div className="flex items-center justify-between gap-2">
               <p className="font-mono text-[9px] font-bold uppercase tracking-[0.16em]">
                 Framing · slot {active + 1}
@@ -857,13 +857,13 @@ export function TemplateEditor({
           {error ? (
             <p
               role="alert"
-              className="mt-2 border-[3px] border-ink bg-coral px-2 py-1.5 font-mono text-[9px] uppercase tracking-[0.1em]"
+              className="mt-2 rounded-xl border border-line bg-coral px-2 py-1.5 font-mono text-[9px] uppercase tracking-[0.1em]"
             >
               {error}
             </p>
           ) : null}
 
-          <div className="mt-3 border-[3px] border-ink bg-paper-dim px-2.5 py-2">
+          <div className="mt-3 rounded-xl border border-line bg-paper-dim px-2.5 py-2">
             <p className="font-mono text-[9px] font-bold uppercase tracking-[0.16em]">
               Render engine v1 · preset
             </p>
@@ -881,14 +881,14 @@ export function TemplateEditor({
                       setExportError(null);
                     }}
                     className={cn(
-                      "border-[3px] border-ink px-2 py-1.5 text-left font-mono text-[9px] font-bold uppercase tracking-[0.1em] transition-transform hover:-translate-y-0.5",
+                      "rounded-xl border border-line px-2 py-1.5 text-left font-mono text-[9px] font-bold uppercase tracking-[0.1em] transition-transform hover:-translate-y-0.5",
                       selected ? "bg-ink text-paper" : "bg-paper",
                     )}
                   >
                     {preset.name}
                     <span
                       aria-hidden="true"
-                      className="mt-1 block h-1 w-full border-2 border-ink"
+                      className="mt-1 block h-1 w-full border border-line"
                       style={{ backgroundColor: selected ? preset.accent : "#F5F0E6" }}
                     />
                   </button>
@@ -903,7 +903,7 @@ export function TemplateEditor({
             </p>
           </div>
 
-          <div className="mt-3 border-[3px] border-ink px-2.5 py-2">
+          <div className="mt-3 rounded-xl border border-line px-2.5 py-2">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-1.5">
                 <span className="font-mono text-[9px] uppercase tracking-[0.14em]">Res</span>
@@ -917,7 +917,7 @@ export function TemplateEditor({
                       setResult(null);
                     }}
                     className={cn(
-                      "border-2 border-ink px-1.5 py-0.5 font-mono text-[9px] font-bold uppercase",
+                      "rounded-xl border border-line px-1.5 py-0.5 font-mono text-[9px] font-bold uppercase",
                       quality === option ? "bg-ink text-paper" : "bg-paper",
                     )}
                   >
@@ -937,7 +937,7 @@ export function TemplateEditor({
                       setResult(null);
                     }}
                     className={cn(
-                      "border-2 border-ink px-1.5 py-0.5 font-mono text-[9px] font-bold uppercase",
+                      "rounded-xl border border-line px-1.5 py-0.5 font-mono text-[9px] font-bold uppercase",
                       fps === option ? "bg-ink text-paper" : "bg-paper",
                     )}
                   >
@@ -968,14 +968,14 @@ export function TemplateEditor({
           {exportError ? (
             <p
               role="alert"
-              className="mt-2 border-[3px] border-ink bg-coral px-2 py-1.5 text-[11px] leading-relaxed"
+              className="mt-2 rounded-xl border border-line bg-coral px-2 py-1.5 text-[11px] leading-relaxed"
             >
               {exportError}
             </p>
           ) : null}
 
           {result ? (
-            <div className="mt-2 border-[3px] border-ink bg-green px-3 py-2.5">
+            <div className="mt-2 rounded-xl border border-line bg-green px-3 py-2.5">
               <p className="font-mono text-[9px] font-bold uppercase tracking-[0.16em]">
                 Clip ready · {formatBytes(result.size)} · {result.ext.toUpperCase()}
               </p>
@@ -996,7 +996,7 @@ export function TemplateEditor({
             </div>
           ) : null}
 
-          <div className="mt-3 border-[3px] border-ink bg-blue px-3 py-2.5">
+          <div className="mt-3 rounded-xl border border-line bg-blue px-3 py-2.5">
             <p className="flex items-center gap-1.5 font-mono text-[9px] font-bold uppercase tracking-[0.16em]">
               <ShieldCheck className="h-3.5 w-3.5" strokeWidth={2.8} />
               What this export is

@@ -2,7 +2,7 @@
   "name": "persona-template",
   "version": "1.0.0",
   "private": true,
-  "description": "Persona Template \u2014 CapCut & Alight Motion template discovery platform. Built by TinoXD.",
+  "description": "Persona Template — CapCut & Alight Motion template discovery platform. Built by TinoXD.",
   "author": "TinoXD",
   "license": "MIT",
   "scripts": {
@@ -19,6 +19,7 @@
     "check:link": "node --experimental-strip-types scripts/check-link.mjs"
   },
   "dependencies": {
+    "@fontsource-variable/plus-jakarta-sans": "^5.3.1",
     "@fontsource-variable/space-grotesk": "5.3.1",
     "@fontsource/archivo-black": "5.3.1",
     "@fontsource/space-mono": "5.3.1",

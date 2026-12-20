@@ -144,7 +144,7 @@ export function ImportForm({ writable }: { writable: boolean }) {
           onChange={(event) => setPayload(event.target.value)}
           spellCheck={false}
           placeholder={'[{"id":"166","title":"JJ AM 3 FOTO KECE","app":"capcut","ratio":"9:16", ...}]'}
-          className="h-64 w-full resize-y border-[3px] border-ink bg-paper p-3 font-mono text-[11px] leading-relaxed focus:outline-none focus-visible:shadow-hard-sm"
+          className="h-64 w-full resize-y rounded-xl border border-line bg-paper p-3 font-mono text-[11px] leading-relaxed focus:outline-none focus-visible:shadow-card"
           disabled={!writable}
         />
       </label>
@@ -179,7 +179,7 @@ export function ImportForm({ writable }: { writable: boolean }) {
       </div>
 
       {!writable ? (
-        <p className="flex items-start gap-2 border-[3px] border-ink bg-coral/40 p-3 text-xs leading-relaxed">
+        <p className="flex items-start gap-2 rounded-xl border border-line bg-coral/40 p-3 text-xs leading-relaxed">
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={3} />
           This deployment has no writable store, so imports and overrides are
           disabled. Set <code className="font-mono">BLOB_READ_WRITE_TOKEN</code> in
@@ -189,7 +189,7 @@ export function ImportForm({ writable }: { writable: boolean }) {
 
       {result ? (
         <div
-          className={`border-[3px] border-ink p-3 text-sm leading-relaxed ${
+          className={`border border-line p-3 text-sm leading-relaxed ${
             result.ok ? "bg-green/50" : "bg-coral/40"
           }`}
         >

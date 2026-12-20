@@ -4,10 +4,11 @@
 
 @layer base {
   :root {
-    --ink: #151515;
-    --paper: #f5f0e6;
-    --yellow: #ffd928;
-    --header-h: 68px;
+    --ink: #0b0f14;
+    --paper: #ffffff;
+    --line: #e4e7ec;
+    --accent: #6c5ce7;
+    --header-h: 64px;
   }
 
   html {
@@ -17,7 +18,7 @@
   }
 
   body {
-    @apply bg-paper font-sans text-ink antialiased;
+    @apply bg-paper-dim font-sans text-ink antialiased;
     text-rendering: optimizeLegibility;
     overflow-x: hidden;
   }
@@ -27,6 +28,7 @@
   h3,
   h4 {
     @apply font-display;
+    font-weight: 800;
     text-wrap: balance;
   }
 
@@ -35,14 +37,13 @@
   }
 
   ::selection {
-    background: var(--yellow);
+    background: rgba(108, 92, 231, 0.18);
     color: var(--ink);
   }
 
   :focus-visible {
-    outline: 3px solid var(--ink);
-    outline-offset: 3px;
-    box-shadow: 0 0 0 7px rgba(245, 240, 230, 0.9);
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
   }
 
   input[type="search"]::-webkit-search-cancel-button {
@@ -51,16 +52,18 @@
   }
 
   ::-webkit-scrollbar {
-    width: 14px;
-    height: 14px;
+    width: 10px;
+    height: 10px;
   }
   ::-webkit-scrollbar-track {
-    background: var(--paper);
-    border-left: 3px solid var(--ink);
+    background: transparent;
   }
   ::-webkit-scrollbar-thumb {
-    background: var(--ink);
-    border: 3px solid var(--paper);
+    background: #d0d5dd;
+    border-radius: 999px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: #b8bfca;
   }
 }
 
@@ -70,129 +73,124 @@
   }
 
   .rule {
-    @apply border-t-[3px] border-ink;
+    @apply border-t border-line;
   }
 
   .eyebrow {
-    @apply font-mono text-[11px] uppercase leading-none tracking-[0.22em];
+    @apply font-sans text-[11px] font-semibold uppercase leading-none tracking-[0.14em] text-ink-mute;
   }
 
   /* ---------------------------------------------------------------- buttons */
   .btn {
-    @apply inline-flex select-none items-center justify-center gap-2 border-[3px] border-ink px-5 py-3 text-center font-mono text-[11px] font-bold uppercase leading-none tracking-[0.16em] shadow-hard-sm transition-[transform,box-shadow,background-color,color] duration-150 ease-[cubic-bezier(0.2,0.9,0.2,1)];
+    @apply inline-flex select-none items-center justify-center gap-2 rounded-xl border border-line bg-paper px-5 py-2.5 text-center font-sans text-[13px] font-semibold leading-none text-ink transition-[background-color,color,box-shadow,transform] duration-150 ease-out;
   }
   .btn:hover {
-    @apply -translate-x-[2px] -translate-y-[2px] shadow-hard;
+    @apply shadow-card;
   }
   .btn:active {
-    @apply translate-x-[2px] translate-y-[2px] shadow-none;
+    @apply scale-[0.985];
   }
   .btn:disabled {
     @apply cursor-not-allowed opacity-50;
   }
-  .btn:disabled:hover {
-    @apply translate-x-0 translate-y-0 shadow-hard-sm;
-  }
   .btn-primary {
-    @apply bg-ink text-yellow;
+    @apply border-ink bg-ink text-paper hover:bg-ink-soft;
   }
   .btn-accent {
-    @apply bg-yellow text-ink;
+    @apply border-transparent bg-accent text-paper hover:bg-accent-deep;
   }
   .btn-paper {
-    @apply bg-paper text-ink;
+    @apply border-line bg-paper text-ink hover:bg-paper-dim;
   }
   .btn-blue {
-    @apply bg-blue text-ink;
+    @apply border-line bg-blue text-ink hover:bg-blue-deep;
   }
   .btn-coral {
-    @apply bg-coral text-ink;
+    @apply border-line bg-coral text-ink hover:bg-coral-deep;
   }
   .btn-ghost {
-    @apply bg-transparent shadow-none hover:bg-paper-dim hover:shadow-hard-sm;
+    @apply border-transparent bg-transparent hover:bg-paper-dim;
+  }
+  .btn-sm {
+    @apply rounded-lg px-3 py-1.5 text-[12px];
   }
 
   /* ----------------------------------------------------------------- panels */
   .panel {
-    @apply border-[3px] border-ink bg-paper;
+    @apply rounded-2xl border border-line bg-paper shadow-card;
   }
 
   .tag {
-    @apply inline-flex items-center gap-1.5 border-2 border-ink px-2 py-[3px] font-mono text-[10px] uppercase leading-none tracking-[0.14em];
+    @apply inline-flex items-center gap-1.5 rounded-full border border-line bg-paper-dim px-2 py-[3px] font-sans text-[10px] font-semibold uppercase leading-none tracking-[0.08em] text-ink-mute;
   }
 
   .card-lift {
-    @apply transition-[transform,box-shadow] duration-200 ease-[cubic-bezier(0.2,0.9,0.2,1)] hover:-translate-x-[2px] hover:-translate-y-[2px];
+    @apply transition-[transform,box-shadow] duration-200 ease-out hover:-translate-y-0.5;
   }
 
   /* ------------------------------------------------------------------ forms */
   .field {
-    @apply h-11 w-full min-w-0 border-[3px] border-ink bg-paper px-3 font-mono text-xs uppercase tracking-[0.1em] text-ink placeholder:text-ink-mute/70 focus:outline-none;
+    @apply h-11 w-full min-w-0 rounded-xl border border-line bg-paper px-3 font-sans text-[13px] text-ink placeholder:text-ink-mute/70 focus:outline-none;
   }
   .field:focus-visible {
     outline: none;
-    box-shadow: 4px 4px 0 0 #151515;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(108, 92, 231, 0.15);
   }
 
   .select {
-    @apply h-11 w-full appearance-none border-[3px] border-ink bg-paper pl-3 pr-9 font-mono text-[11px] uppercase tracking-[0.1em] focus:outline-none;
-    background-image: linear-gradient(45deg, transparent 50%, #151515 50%),
-      linear-gradient(135deg, #151515 50%, transparent 50%);
+    @apply h-11 w-full appearance-none rounded-xl border border-line bg-paper pl-3 pr-9 font-sans text-[13px] focus:outline-none;
+    background-image: linear-gradient(45deg, transparent 50%, #667085 50%),
+      linear-gradient(135deg, #667085 50%, transparent 50%);
     background-position: calc(100% - 18px) 19px, calc(100% - 12px) 19px;
     background-size: 6px 6px, 6px 6px;
     background-repeat: no-repeat;
   }
   .select:focus-visible {
     outline: none;
-    box-shadow: 4px 4px 0 0 #151515;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(108, 92, 231, 0.15);
   }
 
   /* --------------------------------------------------------------- textures */
   .grid-dots {
-    background-image: radial-gradient(#151515 1.4px, transparent 1.4px);
-    background-size: 16px 16px;
-  }
-
-  .grid-dots-soft {
-    background-image: radial-gradient(rgba(21, 21, 21, 0.35) 1.2px, transparent 1.2px);
+    background-image: radial-gradient(rgba(108, 92, 231, 0.22) 1.2px, transparent 1.2px);
     background-size: 18px 18px;
   }
 
+  .grid-dots-soft {
+    background-image: radial-gradient(rgba(11, 15, 20, 0.14) 1px, transparent 1px);
+    background-size: 20px 20px;
+  }
+
   .grid-lines {
-    background-image: linear-gradient(to right, rgba(21, 21, 21, 0.09) 1px, transparent 1px),
-      linear-gradient(to bottom, rgba(21, 21, 21, 0.09) 1px, transparent 1px);
+    background-image: linear-gradient(to right, rgba(11, 15, 20, 0.05) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(11, 15, 20, 0.05) 1px, transparent 1px);
     background-size: 64px 64px;
   }
 
   .stripe {
     background-image: repeating-linear-gradient(
       45deg,
-      #151515 0 6px,
-      transparent 6px 14px
+      rgba(11, 15, 20, 0.12) 0 1px,
+      transparent 1px 12px
     );
   }
 
   .outline-type {
     color: transparent;
-    -webkit-text-stroke: 2px #151515;
+    -webkit-text-stroke: 1.5px rgba(11, 15, 20, 0.4);
     paint-order: stroke fill;
-  }
-
-  @screen md {
-    .outline-type {
-      -webkit-text-stroke-width: 3px;
-    }
   }
 
   /* ------------------------------------------------------------- skeletons */
   .skeleton {
-    @apply border-[3px] border-ink;
-    background-color: #ebe4d6;
+    @apply rounded-2xl border border-line bg-paper-dim;
     background-image: linear-gradient(
       100deg,
-      #ebe4d6 8%,
-      #f5f0e6 34%,
-      #ebe4d6 62%
+      rgba(236, 238, 242, 1) 8%,
+      rgba(255, 255, 255, 0.9) 34%,
+      rgba(236, 238, 242, 1) 62%
     );
     background-size: 220% 100%;
     @apply animate-shimmer;
@@ -233,8 +231,8 @@
     position: absolute;
     left: 0;
     right: 0;
-    bottom: -4px;
-    height: 3px;
+    bottom: -2px;
+    height: 1.5px;
     background: currentColor;
     transform: scaleX(0);
     transform-origin: left;

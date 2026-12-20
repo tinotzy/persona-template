@@ -1,9 +1,6 @@
 import type { Metadata, Viewport } from "next";
 
-import "@fontsource/archivo-black/400.css";
-import "@fontsource-variable/space-grotesk/index.css";
-import "@fontsource/space-mono/400.css";
-import "@fontsource/space-mono/700.css";
+import "@fontsource-variable/plus-jakarta-sans/index.css";
 import "./globals.css";
 
 import { MotionProvider } from "@/components/motion/motion-provider";
@@ -48,7 +45,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#FFD928",
+  themeColor: "#FFFFFF",
   width: "device-width",
   initialScale: 1,
   colorScheme: "light",

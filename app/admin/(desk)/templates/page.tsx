@@ -59,7 +59,7 @@ export default async function AdminTemplatesPage({
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="eyebrow text-ink-mute">Templates</p>
-          <h1 className="mt-2 text-display-sm uppercase">Catalog manager</h1>
+          <h1 className="mt-2 text-display-sm">Catalog manager</h1>
           <p className="mt-2 max-w-2xl text-sm text-ink-mute">
             Feature a record, hide it from the public catalog, or search by title,
             id or creator. {store.writable ? "" : "Changes require a writable store."}
@@ -72,7 +72,7 @@ export default async function AdminTemplatesPage({
         </div>
       </header>
 
-      <form method="get" className="flex flex-wrap gap-2 border-[3px] border-ink bg-paper p-3 shadow-hard-sm">
+      <form method="get" className="flex flex-wrap gap-2 rounded-xl border border-line bg-paper p-3 shadow-card">
         <div className="relative min-w-[220px] flex-1">
           <Search
             className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2"
@@ -103,7 +103,7 @@ export default async function AdminTemplatesPage({
           : `Showing ${(page - 1) * PAGE_SIZE + 1}–${Math.min(page * PAGE_SIZE, filtered.length)} of ${filtered.length}`}
       </p>
 
-      <ul className="divide-y-[3px] divide-ink border-[3px] border-ink bg-paper shadow-hard-sm">
+      <ul className="divide-y divide-line rounded-xl border border-line bg-paper shadow-card">
         {rows.map((template) => {
           const hidden = hiddenSet.has(template.id);
           return (
@@ -111,7 +111,7 @@ export default async function AdminTemplatesPage({
               key={template.id}
               className={`flex flex-wrap items-center gap-3 p-3 sm:flex-nowrap ${hidden ? "bg-paper-dim/70" : ""}`}
             >
-              <span className="relative block h-14 w-14 shrink-0 overflow-hidden border-2 border-ink bg-paper-dim">
+              <span className="relative block h-14 w-14 shrink-0 overflow-hidden rounded-xl border border-line bg-paper-dim">
                 <CoverImage
                   src={template.coverUrl}
                   alt=""
@@ -146,7 +146,7 @@ export default async function AdminTemplatesPage({
       </ul>
 
       {filtered.length === 0 ? (
-        <p className="border-[3px] border-ink bg-paper p-6 text-sm text-ink-mute">
+        <p className="rounded-xl border border-line bg-paper p-6 text-sm text-ink-mute">
           Nothing matched “{term}”. Try a template id (for example 166) or a creator
           handle.
         </p>

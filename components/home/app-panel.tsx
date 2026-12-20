@@ -20,7 +20,7 @@ export function AppPanel({ app, count, samples, className }: AppPanelProps) {
   return (
     <article
       className={cn(
-        "group relative flex flex-col border-[3px] border-ink shadow-hard card-lift hover:shadow-hard-lg",
+        "group relative flex flex-col border border-line shadow-card card-lift hover:shadow-card-lg",
         isCapcut ? "bg-blue" : "bg-coral",
         className,
       )}
@@ -30,11 +30,11 @@ export function AppPanel({ app, count, samples, className }: AppPanelProps) {
           <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-ink/75">
             Collection
           </p>
-          <h3 className="mt-1 font-display text-3xl uppercase leading-none sm:text-4xl">
+          <h3 className="mt-1 font-display text-3xl leading-none sm:text-4xl">
             {meta.name}
           </h3>
         </div>
-        <span className="shrink-0 border-2 border-ink bg-paper px-2 py-1 font-mono text-[11px] font-bold">
+        <span className="shrink-0 rounded-xl border border-line bg-paper px-2 py-1 font-mono text-[11px] font-bold">
           {count}
         </span>
       </div>

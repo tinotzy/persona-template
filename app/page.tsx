@@ -119,8 +119,8 @@ export default async function HomePage() {
           </div>
         </div>
 
-        <div className="mt-5 grid gap-4 border-[3px] border-ink bg-yellow p-5 shadow-hard-sm sm:grid-cols-[1fr_auto] sm:items-center">
-          <p className="max-w-2xl font-display text-lg uppercase leading-tight sm:text-xl">
+        <div className="mt-5 grid gap-4 rounded-xl border border-line bg-yellow p-5 shadow-card sm:grid-cols-[1fr_auto] sm:items-center">
+          <p className="max-w-2xl font-display text-lg leading-tight sm:text-xl">
             {formatCount(stats.total)} records indexed. Nothing invented — every field
             traces back to the source.
           </p>
@@ -181,7 +181,7 @@ export default async function HomePage() {
 
       {/* ---------------------------------------------------------- provenance */}
       <section className="shell mt-20">
-        <div className="border-[3px] border-ink bg-paper shadow-hard">
+        <div className="rounded-xl border border-line bg-paper shadow-card">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b-[3px] border-ink bg-ink px-5 py-3 text-paper">
             <p className="inline-flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.2em]">
               <Database className="h-3.5 w-3.5" strokeWidth={2.8} />
@@ -235,7 +235,7 @@ function Provenance({ label, value }: { label: string; value: string }) {
   return (
     <div className="border-l-[3px] border-ink pl-3">
       <p className="font-mono text-[9px] uppercase tracking-[0.2em] text-ink-mute">{label}</p>
-      <p className="mt-1 font-display text-2xl uppercase leading-none">{value}</p>
+      <p className="mt-1 font-display text-2xl leading-none">{value}</p>
     </div>
   );
 }

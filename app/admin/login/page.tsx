@@ -29,14 +29,14 @@ export default async function AdminLoginPage({
   return (
     <div className="shell flex min-h-[75vh] items-center py-12">
       <div className="mx-auto w-full max-w-md">
-        <div className="border-[3px] border-ink bg-paper shadow-hard-lg">
+        <div className="rounded-xl border border-line bg-paper shadow-card-lg">
           <div className="flex items-center justify-between gap-3 border-b-[3px] border-ink bg-ink px-5 py-3 text-paper">
             <p className="font-mono text-[10px] uppercase tracking-[0.22em]">Restricted</p>
             <Lock className="h-4 w-4" strokeWidth={2.8} />
           </div>
 
           <div className="p-6">
-            <h1 className="font-display text-2xl uppercase leading-none">Admin desk</h1>
+            <h1 className="font-display text-2xl leading-none">Admin desk</h1>
             <p className="mt-2 text-sm leading-relaxed text-ink-mute">
               Signed-cookie authentication, 8 hour sessions. The password lives in
               <code className="mx-1 border border-ink bg-paper-dim px-1 py-0.5 font-mono text-[11px]">
@@ -50,7 +50,7 @@ export default async function AdminLoginPage({
             </p>
 
             {!configured ? (
-              <div className="mt-5 flex items-start gap-2 border-[3px] border-ink bg-coral/40 p-3">
+              <div className="mt-5 flex items-start gap-2 rounded-xl border border-line bg-coral/40 p-3">
                 <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={3} />
                 <p className="text-xs leading-relaxed">
                   Admin is disabled on this deployment: both environment variables

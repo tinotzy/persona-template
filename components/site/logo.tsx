@@ -8,12 +8,12 @@ export function LogoMark({ className }: { className?: string }) {
     <span
       aria-hidden="true"
       className={cn(
-        "relative grid h-10 w-10 shrink-0 place-items-center border-[3px] border-ink bg-yellow shadow-punch",
+        "relative grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-ink text-paper",
         className,
       )}
     >
-      <span className="font-display text-[15px] leading-none tracking-tighter">PT</span>
-      <span className="absolute -right-[6px] -top-[6px] h-2 w-2 border-2 border-ink bg-coral" />
+      <span className="text-[14px] font-extrabold leading-none tracking-tight">P</span>
+      <span className="absolute -right-[3px] -top-[3px] h-2.5 w-2.5 rounded-full bg-accent ring-2 ring-paper" />
     </span>
   );
 }
@@ -25,11 +25,11 @@ export function Logo({ className }: { className?: string }) {
       aria-label={`${SITE.brand} — home`}
       className={cn("group flex items-center gap-3", className)}
     >
-      <LogoMark className="transition-transform duration-200 ease-[cubic-bezier(0.2,0.9,0.2,1)] group-hover:-rotate-6" />
+      <LogoMark className="transition-transform duration-200 ease-out group-hover:-rotate-3" />
       <span className="flex flex-col leading-none">
-        <span className="font-display text-[17px] tracking-tight">PERSONA</span>
-        <span className="font-mono text-[10px] uppercase tracking-[0.34em] text-ink-mute">
-          Template
+        <span className="text-[16px] font-extrabold tracking-[-0.02em]">Persona</span>
+        <span className="mt-0.5 text-[10px] font-medium tracking-[0.16em] text-ink-mute">
+          TEMPLATE
         </span>
       </span>
     </Link>

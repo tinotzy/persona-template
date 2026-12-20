@@ -66,7 +66,7 @@ export function CollectionHeader({
 
         <div className="mt-6 grid gap-6 lg:grid-cols-[1.5fr_1fr] lg:items-end">
           <div>
-            <h1 data-hero-item className="text-display-lg uppercase">
+            <h1 data-hero-item className="text-display-lg">
               {title}
             </h1>
             <p data-hero-item className="mt-4 max-w-xl text-sm leading-relaxed text-ink/75 sm:text-base">
@@ -77,14 +77,14 @@ export function CollectionHeader({
           {facts.length > 0 ? (
             <dl
               data-hero-item
-              className="grid grid-cols-2 gap-[3px] border-[3px] border-ink bg-ink sm:grid-cols-2"
+              className="grid grid-cols-2 gap-[3px] rounded-xl border border-line bg-ink sm:grid-cols-2"
             >
               {facts.map((fact) => (
                 <div key={fact.label} className="bg-paper px-3 py-3">
                   <dt className="font-mono text-[9px] uppercase tracking-[0.16em] text-ink-mute">
                     {fact.label}
                   </dt>
-                  <dd className="mt-1 font-display text-xl uppercase leading-none">
+                  <dd className="mt-1 font-display text-xl leading-none">
                     {fact.value}
                   </dd>
                 </div>

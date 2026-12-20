@@ -34,7 +34,7 @@ export default async function AdminOverviewPage() {
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="eyebrow text-ink-mute">Overview</p>
-          <h1 className="mt-2 text-display-sm uppercase">Catalog control</h1>
+          <h1 className="mt-2 text-display-sm">Catalog control</h1>
           <p className="mt-2 max-w-2xl text-sm text-ink-mute">
             Every number on this page is counted from the records currently loaded
             in the catalog. Nothing is simulated.
@@ -48,7 +48,7 @@ export default async function AdminOverviewPage() {
       </header>
 
       {dataset.meta.notice ? (
-        <p className="border-[3px] border-ink bg-yellow px-4 py-3 text-sm">
+        <p className="rounded-xl border border-line bg-yellow px-4 py-3 text-sm">
           {dataset.meta.notice}
         </p>
       ) : null}
@@ -65,7 +65,7 @@ export default async function AdminOverviewPage() {
       </section>
 
       <div className="grid gap-5 lg:grid-cols-12">
-        <section className="border-[3px] border-ink bg-paper shadow-hard-sm lg:col-span-7">
+        <section className="rounded-xl border border-line bg-paper shadow-card lg:col-span-7">
           <div className="flex items-center justify-between border-b-[3px] border-ink bg-paper px-4 py-2.5">
             <h2 className="font-mono text-[10px] uppercase tracking-[0.2em]">
               Aspect ratio distribution
@@ -80,7 +80,7 @@ export default async function AdminOverviewPage() {
                 <span className="w-20 shrink-0 font-mono text-[10px] uppercase tracking-[0.1em]">
                   {ratio.value}
                 </span>
-                <span className="h-4 flex-1 border-2 border-ink bg-paper-dim">
+                <span className="h-4 flex-1 rounded-xl border border-line bg-paper-dim">
                   <span
                     className="block h-full bg-ink"
                     style={{ width: `${Math.max(4, (ratio.count / maxRatio) * 100)}%` }}
@@ -95,7 +95,7 @@ export default async function AdminOverviewPage() {
               <p className="text-sm text-ink-mute">No ratio metadata in the current records.</p>
             ) : null}
           </div>
-          <div className="grid grid-cols-2 divide-x-[3px] divide-ink border-t-[3px] border-ink">
+          <div className="grid grid-cols-2 divide-x divide-line border-t-[3px] border-ink">
             <div className="p-4">
               <p className="font-mono text-[9px] uppercase tracking-[0.18em] text-ink-mute">
                 Slot spread
@@ -129,7 +129,7 @@ export default async function AdminOverviewPage() {
         </section>
 
         <section className="space-y-4 lg:col-span-5">
-          <div className="border-[3px] border-ink bg-paper shadow-hard-sm">
+          <div className="rounded-xl border border-line bg-paper shadow-card">
             <div className="flex items-center justify-between border-b-[3px] border-ink bg-ink px-4 py-2.5 text-paper">
               <h2 className="font-mono text-[10px] uppercase tracking-[0.2em]">Data source</h2>
               <Radio className="h-3.5 w-3.5" strokeWidth={2.8} />
@@ -144,7 +144,7 @@ export default async function AdminOverviewPage() {
             </dl>
           </div>
 
-          <div className="border-[3px] border-ink bg-paper shadow-hard-sm">
+          <div className="rounded-xl border border-line bg-paper shadow-card">
             <div className="flex items-center justify-between border-b-[3px] border-ink bg-blue px-4 py-2.5">
               <h2 className="font-mono text-[10px] uppercase tracking-[0.2em]">Override store</h2>
               <HardDrive className="h-3.5 w-3.5" strokeWidth={2.8} />
@@ -158,7 +158,7 @@ export default async function AdminOverviewPage() {
             </div>
           </div>
 
-          <div className="border-[3px] border-ink bg-paper p-4 shadow-hard-sm">
+          <div className="rounded-xl border border-line bg-paper p-4 shadow-card">
             <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-ink-mute">
               Quick actions
             </p>
@@ -184,7 +184,7 @@ export default async function AdminOverviewPage() {
         </section>
       </div>
 
-      <section className="border-[3px] border-ink bg-paper shadow-hard-sm">
+      <section className="rounded-xl border border-line bg-paper shadow-card">
         <div className="flex items-center justify-between border-b-[3px] border-ink bg-yellow px-4 py-2.5">
           <h2 className="font-mono text-[10px] uppercase tracking-[0.2em]">
             Current editor&apos;s picks
@@ -229,12 +229,12 @@ function Stat({
   icon?: React.ReactNode;
 }) {
   return (
-    <div className={`border-[3px] border-ink ${accent} p-4 shadow-hard-sm`}>
+    <div className={`rounded-xl border border-line ${accent} p-4 shadow-card`}>
       <div className="flex items-center justify-between gap-2">
         <p className="font-mono text-[9px] uppercase tracking-[0.18em] text-ink-mute">{label}</p>
         {icon}
       </div>
-      <p className="mt-2 font-display text-2xl uppercase leading-none">{value}</p>
+      <p className="mt-2 font-display text-2xl leading-none">{value}</p>
     </div>
   );
 }

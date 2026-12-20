@@ -64,7 +64,7 @@ export function LoginForm({ nextPath, disabled }: { nextPath: string; disabled: 
       </div>
 
       {message ? (
-        <p className="flex items-start gap-2 border-2 border-ink bg-coral/40 px-3 py-2 text-xs">
+        <p className="flex items-start gap-2 rounded-xl border border-line bg-coral/40 px-3 py-2 text-xs">
           <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" strokeWidth={3} />
           {message}
         </p>

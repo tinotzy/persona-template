@@ -17,19 +17,19 @@ export default function GlobalError({
 
   return (
     <div className="shell flex min-h-[70vh] items-center py-16">
-      <div className="w-full border-[3px] border-ink bg-paper shadow-hard-lg">
+      <div className="w-full rounded-xl border border-line bg-paper shadow-card-lg">
         <div className="flex items-center justify-between gap-3 border-b-[3px] border-ink bg-yellow px-5 py-3">
           <p className="font-mono text-[10px] uppercase tracking-[0.22em]">Runtime error</p>
           <AlertTriangle className="h-4 w-4" strokeWidth={2.8} />
         </div>
         <div className="p-6 sm:p-10">
-          <h1 className="text-display-sm uppercase">That panel blew a fuse</h1>
+          <h1 className="text-display-sm">That panel blew a fuse</h1>
           <p className="mt-3 max-w-xl text-sm leading-relaxed text-ink-mute">
             Something failed while rendering this page. The catalog data itself is
             untouched — retry the render, or go back to the index.
           </p>
           {error.digest ? (
-            <p className="mt-3 inline-block border-2 border-ink bg-paper-dim px-2 py-1 font-mono text-[10px] uppercase tracking-[0.14em]">
+            <p className="mt-3 inline-block rounded-xl border border-line bg-paper-dim px-2 py-1 font-mono text-[10px] uppercase tracking-[0.14em]">
               Digest {error.digest}
             </p>
           ) : null}

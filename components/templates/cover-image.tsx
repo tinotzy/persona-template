@@ -96,7 +96,7 @@ export function CoverImage({
         >
           <div className="absolute inset-0 grid-dots opacity-25" aria-hidden="true" />
           <div className="relative z-10 flex flex-col items-center gap-1 px-3 text-center">
-            <span className="border-2 border-ink bg-paper px-2 py-1 font-mono text-[9px] uppercase tracking-[0.16em]">
+            <span className="rounded-xl border border-line bg-paper px-2 py-1 font-mono text-[9px] uppercase tracking-[0.16em]">
               {appLabel ?? "Template"}
             </span>
             <span className="font-mono text-[9px] uppercase tracking-[0.18em] text-ink-mute">

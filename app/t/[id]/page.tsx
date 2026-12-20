@@ -192,7 +192,7 @@ export default async function TemplateDetailPage({ params }: PageProps) {
             ) : null}
           </div>
 
-          <h1 className="mt-4 max-w-4xl text-display-md uppercase">{template.title}</h1>
+          <h1 className="mt-4 max-w-4xl text-display-md">{template.title}</h1>
           <p className="mt-3 max-w-2xl text-sm leading-relaxed text-ink-mute sm:text-base">
             {describeTemplate(template)}
           </p>
@@ -218,7 +218,7 @@ export default async function TemplateDetailPage({ params }: PageProps) {
 
           <div className="mt-5 grid gap-4 sm:grid-cols-2">
             {/* creator */}
-            <section className="border-[3px] border-ink bg-paper p-4 shadow-hard-sm">
+            <section className="rounded-xl border border-line bg-paper p-4 shadow-card">
               <h2 className="flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.2em] text-ink-mute">
                 <UserRound className="h-3.5 w-3.5" strokeWidth={2.8} />
                 Creator
@@ -227,7 +227,7 @@ export default async function TemplateDetailPage({ params }: PageProps) {
                 <div className="mt-3 flex items-center gap-3">
                   <span
                     aria-hidden="true"
-                    className="grid h-11 w-11 shrink-0 place-items-center border-[3px] border-ink bg-blue font-display text-sm"
+                    className="grid h-11 w-11 shrink-0 place-items-center rounded-xl border border-line bg-blue font-display text-sm"
                   >
                     {initialsOf(template.creatorHandle ?? template.creatorName)}
                   </span>
@@ -261,7 +261,7 @@ export default async function TemplateDetailPage({ params }: PageProps) {
             </section>
 
             {/* songs */}
-            <section className="border-[3px] border-ink bg-paper p-4 shadow-hard-sm">
+            <section className="rounded-xl border border-line bg-paper p-4 shadow-card">
               <h2 className="flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.2em] text-ink-mute">
                 <Music2 className="h-3.5 w-3.5" strokeWidth={2.8} />
                 Song credit
@@ -283,7 +283,7 @@ export default async function TemplateDetailPage({ params }: PageProps) {
           </div>
 
           {variants.length > 0 ? (
-            <section className="mt-5 border-[3px] border-ink bg-paper shadow-hard-sm">
+            <section className="mt-5 rounded-xl border border-line bg-paper shadow-card">
               <div className="flex items-center justify-between gap-2 border-b-[3px] border-ink bg-blue px-4 py-2.5">
                 <h2 className="font-mono text-[10px] uppercase tracking-[0.2em]">
                   More in this package
@@ -322,7 +322,7 @@ export default async function TemplateDetailPage({ params }: PageProps) {
         {/* ----------------------------------------------------------- aside */}
         <aside className="lg:col-span-5">
           <div className="space-y-4 lg:sticky lg:top-[88px]">
-            <div className="border-[3px] border-ink bg-ink p-4 text-paper shadow-hard">
+            <div className="rounded-xl border border-line bg-ink p-4 text-paper shadow-card">
               <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-paper/60">
                 Actions
               </p>
@@ -352,7 +352,7 @@ export default async function TemplateDetailPage({ params }: PageProps) {
               </p>
             </div>
 
-            <div className="border-[3px] border-ink bg-paper shadow-hard">
+            <div className="rounded-xl border border-line bg-paper shadow-card">
               <div className="flex items-center justify-between border-b-[3px] border-ink bg-yellow px-4 py-2.5">
                 <h2 className="font-mono text-[10px] font-bold uppercase tracking-[0.2em]">
                   Spec sheet
@@ -392,7 +392,7 @@ export default async function TemplateDetailPage({ params }: PageProps) {
               </div>
             </div>
 
-            <div className="border-[3px] border-ink bg-paper-dim p-4">
+            <div className="rounded-xl border border-line bg-paper-dim p-4">
               <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-ink-mute">
                 Record provenance
               </p>

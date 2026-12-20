@@ -34,7 +34,7 @@ export function SpotlightBand({ template, note, updatedAt }: SpotlightBandProps)
           </blockquote>
 
           <div className="mt-6 flex items-center gap-3">
-            <span className="grid h-10 w-10 place-items-center border-[3px] border-ink bg-yellow font-display text-xs">
+            <span className="grid h-10 w-10 place-items-center rounded-xl border border-line bg-yellow font-display text-xs">
               PT
             </span>
             <div className="leading-tight">
@@ -61,9 +61,9 @@ export function SpotlightBand({ template, note, updatedAt }: SpotlightBandProps)
         <div className="lg:col-span-5">
           <Link
             href={`/t/${template.id}`}
-            className="group mx-auto block w-full max-w-[360px] rotate-[1.2deg] border-[3px] border-ink bg-paper p-2 shadow-hard-lg transition-transform duration-300 hover:rotate-0 lg:ml-auto"
+            className="group mx-auto block w-full max-w-[360px] rotate-[1.2deg] rounded-xl border border-line bg-paper p-2 shadow-card-lg transition-transform duration-300 hover:rotate-0 lg:ml-auto"
           >
-            <div className="relative aspect-[4/5] overflow-hidden border-[3px] border-ink bg-paper-dim">
+            <div className="relative aspect-[4/5] overflow-hidden rounded-xl border border-line bg-paper-dim">
               <CoverImage
                 src={template.coverUrl}
                 alt={`${titleOf(template)} cover`}
@@ -77,7 +77,7 @@ export function SpotlightBand({ template, note, updatedAt }: SpotlightBandProps)
                 className="transition-transform duration-500 group-hover:scale-[1.03]"
               />
             </div>
-            <div className="mt-2 flex items-center justify-between gap-2 border-[3px] border-ink bg-paper px-2 py-1.5">
+            <div className="mt-2 flex items-center justify-between gap-2 rounded-xl border border-line bg-paper px-2 py-1.5">
               <span className="min-w-0 truncate font-sans text-[12px] font-semibold">
                 {template.title}
               </span>

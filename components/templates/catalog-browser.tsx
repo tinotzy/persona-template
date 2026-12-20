@@ -268,7 +268,7 @@ export function CatalogBrowser({
   return (
     <section aria-label="Template catalog">
       {/* ------------------------------------------------------------- toolbar */}
-      <div className="border-[3px] border-ink bg-paper shadow-hard-sm">
+      <div className="rounded-xl border border-line bg-paper shadow-card">
         <div className="flex flex-col gap-3 p-3 sm:p-4 lg:flex-row lg:items-center">
           <div className="relative flex-1">
             <Search
@@ -287,7 +287,7 @@ export function CatalogBrowser({
               <button
                 type="button"
                 onClick={() => setSearchDraft("")}
-                className="absolute right-2 top-1/2 grid h-6 w-6 -translate-y-1/2 place-items-center border-2 border-ink bg-paper hover:bg-coral"
+                className="absolute right-2 top-1/2 grid h-6 w-6 -translate-y-1/2 place-items-center rounded-xl border border-line bg-paper hover:bg-coral"
                 aria-label="Clear search"
               >
                 <X className="h-3 w-3" strokeWidth={3} />
@@ -306,7 +306,7 @@ export function CatalogBrowser({
               <Filter className="h-4 w-4" strokeWidth={2.8} />
               Filters
               {activeChips.length > 0 ? (
-                <span className="grid h-5 min-w-5 place-items-center border-2 border-ink bg-yellow px-1 font-mono text-[10px]">
+                <span className="grid h-5 min-w-5 place-items-center rounded-xl border border-line bg-yellow px-1 font-mono text-[10px]">
                   {activeChips.length}
                 </span>
               ) : null}
@@ -374,7 +374,7 @@ export function CatalogBrowser({
                       }
                       aria-pressed={filters.app === option.value}
                       className={cn(
-                        "flex-1 border-[3px] border-ink px-2 py-2 font-mono text-[10px] uppercase tracking-[0.12em] transition-colors",
+                        "flex-1 rounded-xl border border-line px-2 py-2 font-mono text-[10px] uppercase tracking-[0.12em] transition-colors",
                         filters.app === option.value
                           ? "bg-ink text-paper"
                           : "bg-paper hover:bg-yellow",
@@ -500,11 +500,11 @@ export function CatalogBrowser({
           ))}
         </div>
       ) : status === "error" && items.length === 0 ? (
-        <div className="mt-4 border-[3px] border-ink bg-coral/30 p-8 shadow-hard-sm">
+        <div className="mt-4 rounded-xl border border-line bg-coral/30 p-8 shadow-card">
           <div className="flex items-start gap-3">
             <AlertTriangle className="mt-0.5 h-6 w-6 shrink-0" strokeWidth={2.6} />
             <div>
-              <h3 className="font-display text-xl uppercase">The catalog didn’t load</h3>
+              <h3 className="font-display text-xl">The catalog didn’t load</h3>
               <p className="mt-2 max-w-prose text-sm text-ink-mute">
                 {errorMessage ?? "An unexpected error occurred."} The bundled index is
                 still available — try again, or browse from the home page.
@@ -521,9 +521,9 @@ export function CatalogBrowser({
           </div>
         </div>
       ) : items.length === 0 ? (
-        <div className="mt-4 border-[3px] border-ink bg-paper p-8 shadow-hard-sm sm:p-12">
+        <div className="mt-4 rounded-xl border border-line bg-paper p-8 shadow-card sm:p-12">
           <p className="eyebrow text-ink-mute">0 results</p>
-          <h3 className="mt-3 font-display text-3xl uppercase leading-none sm:text-4xl">
+          <h3 className="mt-3 font-display text-3xl leading-none sm:text-4xl">
             Nothing matched
           </h3>
           <p className="mt-3 max-w-prose text-sm text-ink-mute">
@@ -576,7 +576,7 @@ export function CatalogBrowser({
                 {status === "loadingMore" ? "Loading" : "Load more records"}
               </button>
             ) : (
-              <p className="border-[3px] border-ink bg-paper px-4 py-2 font-mono text-[10px] uppercase tracking-[0.18em] text-ink-mute">
+              <p className="rounded-xl border border-line bg-paper px-4 py-2 font-mono text-[10px] uppercase tracking-[0.18em] text-ink-mute">
                 End of the index — {meta.total} records
               </p>
             )}

@@ -95,7 +95,7 @@ export function LinkImporter() {
           event.preventDefault();
           void probe(url);
         }}
-        className="border-[3px] border-ink bg-paper shadow-hard"
+        className="rounded-xl border border-line bg-paper shadow-card"
       >
         <div className="flex items-center justify-between gap-2 border-b-[3px] border-ink bg-blue px-3 py-2">
           <span className="flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase tracking-[0.2em]">
@@ -117,7 +117,7 @@ export function LinkImporter() {
               placeholder="https://www.capcut.com/t/…"
               spellCheck={false}
               autoComplete="off"
-              className="h-11 w-full border-[3px] border-ink bg-paper px-3 font-mono text-[12px] outline-none focus:bg-yellow/30"
+              className="h-11 w-full rounded-xl border border-line bg-paper px-3 font-mono text-[12px] outline-none focus:bg-yellow/30"
             />
           </label>
           <button type="submit" disabled={loading} className="btn btn-primary h-11 disabled:opacity-60">
@@ -137,7 +137,7 @@ export function LinkImporter() {
           {EXAMPLES.map((example) => (
             <code
               key={example}
-              className="border-2 border-ink bg-paper-dim px-1.5 py-0.5 font-mono text-[9px]"
+              className="rounded-xl border border-line bg-paper-dim px-1.5 py-0.5 font-mono text-[9px]"
             >
               {example}
             </code>
@@ -157,7 +157,7 @@ export function LinkImporter() {
 
       {/* ------------------------------------------------------------- draft */}
       {draft ? (
-        <div className="border-[3px] border-ink bg-paper shadow-hard">
+        <div className="rounded-xl border border-line bg-paper shadow-card">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b-[3px] border-ink bg-yellow px-3 py-2">
             <span className="font-mono text-[10px] font-bold uppercase tracking-[0.2em]">
               Draft record
@@ -170,7 +170,7 @@ export function LinkImporter() {
           </div>
 
           <div className="grid gap-3 p-3 sm:grid-cols-[160px_1fr]">
-            <div className="aspect-[4/5] w-full overflow-hidden border-[3px] border-ink">
+            <div className="aspect-[4/5] w-full overflow-hidden border border-line">
               <CoverImage
                 src={draft.coverUrl}
                 alt={draft.title ?? "Link draft cover"}
@@ -186,7 +186,7 @@ export function LinkImporter() {
             </div>
 
             <div className="min-w-0">
-              <h3 className="font-display text-xl uppercase leading-tight">
+              <h3 className="font-display text-xl leading-tight">
                 {draft.title ?? "Untitled — the page published no title"}
               </h3>
               <p className="mt-1 font-mono text-[9px] uppercase tracking-[0.12em] text-ink/60">
@@ -209,7 +209,7 @@ export function LinkImporter() {
                       setSlots(Math.max(1, Math.min(12, Number(event.target.value) || 1)));
                       setReady(false);
                     }}
-                    className="mt-1 h-9 w-full border-2 border-ink bg-paper px-2 font-mono text-[12px]"
+                    className="mt-1 h-9 w-full rounded-xl border border-line bg-paper px-2 font-mono text-[12px]"
                   />
                 </label>
                 <label className="block">
@@ -222,7 +222,7 @@ export function LinkImporter() {
                       setRatio(event.target.value);
                       setReady(false);
                     }}
-                    className="mt-1 h-9 w-full border-2 border-ink bg-paper px-2 font-mono text-[12px]"
+                    className="mt-1 h-9 w-full rounded-xl border border-line bg-paper px-2 font-mono text-[12px]"
                   >
                     {["9:16", "16:9", "4:5", "1:1", "3:4", "4:3"].map((option) => (
                       <option key={option} value={option}>
@@ -246,13 +246,13 @@ export function LinkImporter() {
                       setDuration(event.target.value);
                       setReady(false);
                     }}
-                    className="mt-1 h-9 w-full border-2 border-ink bg-paper px-2 font-mono text-[12px]"
+                    className="mt-1 h-9 w-full rounded-xl border border-line bg-paper px-2 font-mono text-[12px]"
                   />
                 </label>
               </div>
 
               {draft.templateLink ? (
-                <div className="mt-2 border-[3px] border-ink bg-green px-2 py-1.5">
+                <div className="mt-2 rounded-xl border border-line bg-green px-2 py-1.5">
                   <p className="font-mono text-[9px] font-bold uppercase tracking-[0.14em]">
                     Template link found in the caption
                   </p>
@@ -279,7 +279,7 @@ export function LinkImporter() {
                 </div>
               ) : null}
 
-              <div className="mt-2 border-[3px] border-ink bg-paper-dim px-2 py-1.5">
+              <div className="mt-2 rounded-xl border border-line bg-paper-dim px-2 py-1.5">
                 <p className="font-mono text-[9px] font-bold uppercase tracking-[0.14em]">
                   What the source actually published
                 </p>
@@ -339,7 +339,7 @@ export function LinkImporter() {
       {draft && ready ? (
         <section id="workbench" className="scroll-mt-24">
           <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-            <h2 className="font-display text-lg uppercase">Workbench for this draft</h2>
+            <h2 className="font-display text-lg">Workbench for this draft</h2>
             <p className="font-mono text-[9px] uppercase tracking-[0.12em] text-ink/60">
               not saved to the catalog · {slots} slots · {ratio}
             </p>
@@ -358,7 +358,7 @@ export function LinkImporter() {
       ) : null}
 
       {!draft && !loading && !manual ? (
-        <p className="border-[3px] border-dashed border-ink/40 px-3 py-6 text-center font-mono text-[10px] uppercase tracking-[0.14em] text-ink/50">
+        <p className="border border-dashed border-ink/40 px-3 py-6 text-center font-mono text-[10px] uppercase tracking-[0.14em] text-ink/50">
           Nothing read yet — paste a link above
         </p>
       ) : null}

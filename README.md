@@ -1,6 +1,6 @@
 # PERSONA TEMPLATE
 
-**A CapCut template & Alight Motion preset index — Neo-Brutalist, data-first, built by TinoXD.**
+**A CapCut template & Alight Motion preset index — data-first, built by TinoXD.**
 
 Persona Template is a template discovery platform for editors: a real catalog of CapCut
 templates and Alight Motion presets with published metadata (ratio, dimensions, duration,
@@ -19,7 +19,8 @@ metadata.
 ## 1. What is implemented
 
 ### Discovery
-- **Home page**: editorial Neo-Brutalist hero, curated "Editor's picks", "Fresh in the index",
+- **Home page**: headline hero with the two entry cards ("Bikin template dari link" / "Pakai
+  template yang sudah ada"), a specimen card, curated "Editor's picks", "Fresh in the index",
   per-application collections, how-it-works strip and a data-provenance panel.
 - **Catalog** (`/explore`, `/capcut`, `/alight-motion`, `/search`): search by title, creator
   handle, song or template ID; filter by application, aspect ratio, duration bucket and photo
@@ -73,10 +74,16 @@ effect:
   loopback / link-local host is refused before any request leaves the server.
 
 ### Experience
-- Neo-Brutalist design system: 3px ink outlines, hard offset shadows, Archivo Black display
-  type, Space Grotesk UI type, Space Mono labels, warm-white/yellow/blue/coral/green palette.
+- Clean product design system, aligned with the template sites visitors already know: Plus
+  Jakarta Sans throughout, white surfaces on a light canvas, 1px hairlines, soft layered
+  shadows, 12–24px radii, one violet accent (`#6C5CE7`) and quiet tinted chips. The old
+  Neo-Brutalist palette names are remapped in `tailwind.config.ts` (`yellow`, `blue`, `coral`,
+  `green` now resolve to soft tints), so every existing surface picked up the new look without
+  rewriting its markup.
+- Home mirrors the "paste a link / pick a template" flow: headline, two entry cards, a specimen
+  card with a play badge, then the catalog grid with `N foto` and runtime pills on each cover.
 - GSAP + ScrollTrigger motion: hero entrance, word-mask text reveal, staggered cards,
-  scroll reveals, hard-shadow press/hover states, skeleton shimmer. All animation is wrapped
+  scroll reveals, hover lift on cards, skeleton shimmer. All animation is wrapped
   in `gsap.matchMedia("(prefers-reduced-motion: no-preference)")` and additionally disabled in
   CSS, so reduced-motion users get the static layout.
 - Responsive from 320px phones to wide desktops: no horizontal overflow, ≥40px touch targets,

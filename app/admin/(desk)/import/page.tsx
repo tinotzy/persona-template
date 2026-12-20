@@ -21,7 +21,7 @@ export default async function AdminImportPage() {
     <div className="space-y-5">
       <header>
         <p className="eyebrow text-ink-mute">Import</p>
-        <h1 className="mt-2 text-display-sm uppercase">Feed the catalog</h1>
+        <h1 className="mt-2 text-display-sm">Feed the catalog</h1>
         <p className="mt-2 max-w-2xl text-sm text-ink-mute">
           Paste the output of <code className="font-mono">scrape.py</code> — a
           templates array, a details map, or a combined{" "}
@@ -31,12 +31,12 @@ export default async function AdminImportPage() {
       </header>
 
       <div className="grid gap-5 lg:grid-cols-12">
-        <section className="border-[3px] border-ink bg-paper p-4 shadow-hard-sm lg:col-span-7">
+        <section className="rounded-xl border border-line bg-paper p-4 shadow-card lg:col-span-7">
           <ImportForm writable={writable} />
         </section>
 
         <aside className="space-y-4 lg:col-span-5">
-          <div className="border-[3px] border-ink bg-ink p-4 text-paper">
+          <div className="rounded-xl border border-line bg-ink p-4 text-paper">
             <p className="flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.2em] text-paper/60">
               <Terminal className="h-3.5 w-3.5" strokeWidth={2.8} />
               Scrape &amp; import
@@ -56,7 +56,7 @@ npm run import:scrape -- output`}
             </p>
           </div>
 
-          <div className="border-[3px] border-ink bg-paper p-4 shadow-hard-sm">
+          <div className="rounded-xl border border-line bg-paper p-4 shadow-card">
             <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-ink-mute">
               Active dataset
             </p>
@@ -80,7 +80,7 @@ npm run import:scrape -- output`}
             </dl>
           </div>
 
-          <div className="border-[3px] border-ink bg-yellow p-4">
+          <div className="rounded-xl border border-line bg-yellow p-4">
             <p className="flex items-start gap-2 text-xs leading-relaxed">
               <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={3} />
               Imports replace the active dataset for the whole site. Keep the raw

@@ -21,7 +21,7 @@ export function FeaturedCard({ template, className, priority = true }: FeaturedC
     <article
       data-stagger-item
       className={cn(
-        "group relative border-[3px] border-ink bg-paper shadow-hard card-lift hover:shadow-hard-lg",
+        "group relative rounded-xl border border-line bg-paper shadow-card card-lift hover:shadow-card-lg",
         className,
       )}
     >
@@ -48,20 +48,20 @@ export function FeaturedCard({ template, className, priority = true }: FeaturedC
           </div>
 
           {template.previewUrl ? (
-            <span className="absolute right-3 top-3 flex items-center gap-1.5 border-2 border-ink bg-ink px-2 py-1 font-mono text-[10px] uppercase tracking-[0.14em] text-paper">
+            <span className="absolute right-3 top-3 flex items-center gap-1.5 rounded-xl border border-line bg-ink px-2 py-1 font-mono text-[10px] uppercase tracking-[0.14em] text-paper">
               <Play className="h-3 w-3" fill="currentColor" strokeWidth={0} />
               MP4
             </span>
           ) : null}
 
           <div className="absolute inset-x-0 bottom-0 p-4">
-            <h3 className="line-clamp-2 font-display text-2xl uppercase leading-[0.95] text-paper sm:text-3xl">
+            <h3 className="line-clamp-2 font-display text-2xl leading-[0.95] text-paper sm:text-3xl">
               {template.title}
             </h3>
           </div>
         </div>
 
-        <div className="flex items-stretch justify-between divide-x-[3px] divide-ink border-ink">
+        <div className="flex items-stretch justify-between divide-x divide-line border-ink">
           <dl className="flex flex-1 flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3 font-mono text-[10px] uppercase tracking-[0.12em]">
             <div className="flex items-center gap-1.5">
               <dt className="text-ink-mute">Ratio</dt>

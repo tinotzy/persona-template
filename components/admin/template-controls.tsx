@@ -54,7 +54,7 @@ export function TemplateControls({ id, featured, hidden, writable }: TemplateCon
           disabled={!writable || busy !== null}
           aria-pressed={featured}
           className={cn(
-            "inline-flex items-center gap-1 border-2 border-ink px-2 py-1 font-mono text-[9px] uppercase tracking-[0.12em] transition-colors",
+            "inline-flex items-center gap-1 rounded-xl border border-line px-2 py-1 font-mono text-[9px] uppercase tracking-[0.12em] transition-colors",
             featured ? "bg-yellow" : "bg-paper hover:bg-paper-dim",
             !writable && "cursor-not-allowed opacity-50",
           )}
@@ -73,7 +73,7 @@ export function TemplateControls({ id, featured, hidden, writable }: TemplateCon
           disabled={!writable || busy !== null}
           aria-pressed={hidden}
           className={cn(
-            "inline-flex items-center gap-1 border-2 border-ink px-2 py-1 font-mono text-[9px] uppercase tracking-[0.12em] transition-colors",
+            "inline-flex items-center gap-1 rounded-xl border border-line px-2 py-1 font-mono text-[9px] uppercase tracking-[0.12em] transition-colors",
             hidden ? "bg-coral" : "bg-paper hover:bg-paper-dim",
             !writable && "cursor-not-allowed opacity-50",
           )}

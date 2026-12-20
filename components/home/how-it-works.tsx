@@ -20,7 +20,7 @@ export function HowItWorks() {
   return (
     <section aria-labelledby="how-heading" className="shell mt-20">
       <div className="flex flex-wrap items-end justify-between gap-4">
-        <h2 id="how-heading" className="text-display-md uppercase">
+        <h2 id="how-heading" className="text-display-md">
           How the index works
         </h2>
         <p className="max-w-sm font-mono text-[10px] uppercase leading-relaxed tracking-[0.12em] text-ink-mute">
@@ -34,14 +34,14 @@ export function HowItWorks() {
             key={step.index}
             data-stagger-item
             className={
-              "relative border-[3px] border-ink bg-paper p-6 shadow-hard-sm " +
+              "relative rounded-xl border border-line bg-paper p-6 shadow-card " +
               (index === 1 ? "md:translate-y-4" : "")
             }
           >
             <span className="absolute -top-[3px] right-4 border-x-[3px] border-b-[3px] border-ink bg-yellow px-2 pb-1 font-mono text-[10px] tracking-[0.2em]">
               {step.index}
             </span>
-            <h3 className="mt-6 font-display text-xl uppercase leading-none">{step.title}</h3>
+            <h3 className="mt-6 font-display text-xl leading-none">{step.title}</h3>
             <p className="mt-3 text-sm leading-relaxed text-ink-mute">{step.body}</p>
           </li>
         ))}

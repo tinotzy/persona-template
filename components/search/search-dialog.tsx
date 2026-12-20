@@ -164,7 +164,7 @@ export function SearchDialog({ open, onClose }: SearchDialogProps) {
     >
       <div
         ref={panelRef}
-        className="w-full max-w-2xl border-[3px] border-ink bg-paper shadow-hard-lg"
+        className="w-full max-w-2xl rounded-xl border border-line bg-paper shadow-card-lg"
       >
         <div className="flex items-center gap-3 border-b-[3px] border-ink px-4">
           <Search className="h-5 w-5 shrink-0" strokeWidth={2.6} />
@@ -184,7 +184,7 @@ export function SearchDialog({ open, onClose }: SearchDialogProps) {
           <button
             type="button"
             onClick={onClose}
-            className="grid h-9 w-9 shrink-0 place-items-center border-2 border-ink bg-paper transition-colors hover:bg-coral"
+            className="grid h-9 w-9 shrink-0 place-items-center rounded-xl border border-line bg-paper transition-colors hover:bg-coral"
             aria-label="Close search"
           >
             <X className="h-4 w-4" strokeWidth={3} />
@@ -221,7 +221,7 @@ export function SearchDialog({ open, onClose }: SearchDialogProps) {
 
           {status !== "error" && query.trim() !== "" && items.length === 0 && status === "idle" ? (
             <div className="px-5 py-8">
-              <p className="font-display text-lg uppercase">No match in the index</p>
+              <p className="font-display text-lg">No match in the index</p>
               <p className="mt-2 text-sm text-ink-mute">
                 Nothing published upstream matches “{query.trim()}”. Try a shorter
                 term, a ratio like 9:16, or a creator handle.
@@ -230,7 +230,7 @@ export function SearchDialog({ open, onClose }: SearchDialogProps) {
           ) : null}
 
           {items.length > 0 ? (
-            <ul className="divide-y-[3px] divide-ink border-t-0">
+            <ul className="divide-y divide-line border-t-0">
               {items.map((item, index) => (
                 <li key={item.id}>
                   <button
@@ -241,7 +241,7 @@ export function SearchDialog({ open, onClose }: SearchDialogProps) {
                       index === active ? "bg-yellow" : "hover:bg-paper-dim"
                     }`}
                   >
-                    <span className="grid h-11 w-11 shrink-0 place-items-center border-2 border-ink bg-ink font-mono text-[10px] text-paper">
+                    <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl border border-line bg-ink font-mono text-[10px] text-paper">
                       {item.app === "capcut" ? "CC" : item.app === "alight-motion" ? "AM" : "??"}
                     </span>
                     <span className="min-w-0 flex-1">

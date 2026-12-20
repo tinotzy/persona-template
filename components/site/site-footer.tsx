@@ -22,20 +22,18 @@ export function SiteFooter({ recordCount, upstreamTotal, capturedAt }: FooterPro
   const syncDate = formatDate(capturedAt);
 
   return (
-    <footer className="mt-24 border-t-[3px] border-ink bg-ink text-paper">
+    <footer className="mt-20 border-t border-line bg-paper text-ink">
       <div className="shell py-14 sm:py-16">
         <div className="grid gap-12 md:grid-cols-[1.4fr_1fr_1fr_1fr]">
           <div className="max-w-sm">
             <div className="flex items-center gap-3">
               <LogoMark />
               <div className="leading-none">
-                <p className="font-display text-lg tracking-tight">PERSONA</p>
-                <p className="font-mono text-[10px] uppercase tracking-[0.34em] text-paper/50">
-                  Template
-                </p>
+                <p className="text-[16px] font-extrabold tracking-[-0.02em]">Persona</p>
+                <p className="text-[10px] font-medium tracking-[0.16em] text-ink-mute">TEMPLATE</p>
               </div>
             </div>
-            <p className="mt-5 text-sm leading-relaxed text-paper/70">
+            <p className="mt-5 text-[13px] leading-relaxed text-ink-mute">
               An independent index of CapCut templates and Alight Motion presets.
               Metadata is mirrored from the public template index, never invented.
             </p>
@@ -43,7 +41,7 @@ export function SiteFooter({ recordCount, upstreamTotal, capturedAt }: FooterPro
               href={SITE.repo}
               target="_blank"
               rel="noreferrer noopener"
-              className="group mt-6 inline-flex items-center gap-2 border-b-[3px] border-yellow pb-1 font-mono text-[11px] font-bold uppercase tracking-[0.16em] text-yellow"
+              className="group mt-6 inline-flex items-center gap-2 text-[12px] font-semibold text-accent hover:text-accent-deep"
             >
               <Github className="h-4 w-4" strokeWidth={2.4} />
               Source on GitHub
@@ -70,26 +68,26 @@ export function SiteFooter({ recordCount, upstreamTotal, capturedAt }: FooterPro
             ]}
           />
           <div>
-            <p className="font-mono text-[10px] uppercase tracking-[0.26em] text-paper/40">
+            <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-ink-mute">
               Data
             </p>
-            <dl className="mt-4 space-y-3 font-mono text-[11px] uppercase tracking-[0.08em] text-paper/70">
-              <div className="flex items-center justify-between gap-3 border-b border-paper/15 pb-2">
+            <dl className="mt-4 space-y-3 text-[12px] text-ink-mute text-ink-mute">
+              <div className="flex items-center justify-between gap-3 border-b border-line pb-2">
                 <dt>In index</dt>
-                <dd className="text-yellow">{recordCount}</dd>
+                <dd className="text-accent">{recordCount}</dd>
               </div>
-              <div className="flex items-center justify-between gap-3 border-b border-paper/15 pb-2">
+              <div className="flex items-center justify-between gap-3 border-b border-line pb-2">
                 <dt>Upstream</dt>
                 <dd>{upstreamTotal ?? "—"}</dd>
               </div>
-              <div className="flex items-center justify-between gap-3 border-b border-paper/15 pb-2">
+              <div className="flex items-center justify-between gap-3 border-b border-line pb-2">
                 <dt>Synced</dt>
                 <dd>{syncDate ?? "—"}</dd>
               </div>
             </dl>
             <Link
               href="/admin"
-              className="mt-6 inline-block font-mono text-[10px] uppercase tracking-[0.2em] text-paper/35 underline decoration-dotted underline-offset-4 hover:text-paper/70"
+              className="mt-6 inline-block text-[11px] text-ink-mute text-ink-mute/80 underline decoration-dotted underline-offset-4 hover:text-ink-mute"
             >
               Admin desk
             </Link>
@@ -97,12 +95,12 @@ export function SiteFooter({ recordCount, upstreamTotal, capturedAt }: FooterPro
         </div>
 
         <div className="mt-14 overflow-hidden">
-          <p className="select-none font-display text-[13vw] uppercase leading-[0.8] tracking-[-0.04em] text-paper/[0.06]">
+          <p className="select-none text-[12vw] font-extrabold leading-[0.85] tracking-[-0.04em] text-ink/[0.045]">
             Persona Template
           </p>
         </div>
 
-        <div className="mt-10 flex flex-col gap-3 border-t border-paper/15 pt-6 font-mono text-[10px] uppercase tracking-[0.16em] text-paper/50 sm:flex-row sm:items-center sm:justify-between">
+        <div className="mt-10 flex flex-col gap-3 border-t border-line pt-6 text-[11px] text-ink-mute text-ink-mute sm:flex-row sm:items-center sm:justify-between">
           <p>
             © {year} {SITE.brand} — {SITE.developerLabel}
           </p>
@@ -125,7 +123,7 @@ function FooterColumn({
 }) {
   return (
     <div>
-      <p className="font-mono text-[10px] uppercase tracking-[0.26em] text-paper/40">
+      <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-ink-mute">
         {title}
       </p>
       <ul className="mt-4 space-y-2.5">
@@ -133,7 +131,7 @@ function FooterColumn({
           <li key={`${link.href}-${link.label}`}>
             <Link
               href={link.href}
-              className="underline-link font-mono text-[11px] uppercase tracking-[0.12em] text-paper/75 hover:text-yellow"
+              className="underline-link text-[12px] font-medium text-ink-mute hover:text-accent"
             >
               {link.label}
             </Link>

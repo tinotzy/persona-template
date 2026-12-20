@@ -51,16 +51,16 @@ export default function FromLinkPage() {
         </div>
 
         <aside className="space-y-4">
-          <div className="border-[3px] border-ink bg-paper shadow-hard">
+          <div className="rounded-xl border border-line bg-paper shadow-card">
             <div className="border-b-[3px] border-ink bg-yellow px-3 py-2">
               <p className="font-mono text-[10px] font-bold uppercase tracking-[0.2em]">
                 How it works
               </p>
             </div>
-            <ol className="divide-y-[3px] divide-ink">
+            <ol className="divide-y divide-line">
               {STEPS.map((step, index) => (
                 <li key={step.title} className="flex gap-2.5 px-3 py-2.5">
-                  <span className="grid h-7 w-7 shrink-0 place-items-center border-2 border-ink bg-paper-dim font-mono text-[10px] font-bold">
+                  <span className="grid h-7 w-7 shrink-0 place-items-center rounded-xl border border-line bg-paper-dim font-mono text-[10px] font-bold">
                     {index + 1}
                   </span>
                   <div>
@@ -75,7 +75,7 @@ export default function FromLinkPage() {
             </ol>
           </div>
 
-          <div className="border-[3px] border-ink bg-coral px-3 py-2.5">
+          <div className="rounded-xl border border-line bg-coral px-3 py-2.5">
             <p className="flex items-center gap-1.5 font-mono text-[9px] font-bold uppercase tracking-[0.16em]">
               <CircleAlert className="h-3.5 w-3.5" strokeWidth={2.8} />
               Where this stops
@@ -88,7 +88,7 @@ export default function FromLinkPage() {
             </p>
           </div>
 
-          <div className="border-[3px] border-ink bg-paper px-3 py-2.5">
+          <div className="rounded-xl border border-line bg-paper px-3 py-2.5">
             <p className="font-mono text-[9px] font-bold uppercase tracking-[0.16em]">
               Privacy
             </p>

@@ -34,7 +34,7 @@ export function SectionHeading({
           >
             {index}
           </span>
-          <h2 className="text-display-md uppercase">{title}</h2>
+          <h2 className="text-display-md">{title}</h2>
         </div>
         {href ? (
           <Link

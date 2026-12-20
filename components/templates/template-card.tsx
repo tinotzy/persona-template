@@ -92,7 +92,7 @@ export function TemplateCard({ template, priority = false, className }: Template
             <AppTag app={template.app} tone="paper" />
             {template.featured ? (
               <span className="rounded-full bg-ink/85 px-2 py-[3px] text-[10px] font-semibold leading-none text-paper backdrop-blur">
-                Pick
+                Pilihan
               </span>
             ) : null}
           </div>
@@ -117,7 +117,7 @@ export function TemplateCard({ template, priority = false, className }: Template
           </div>
 
           {template.previewUrl ? (
-            <span className="sr-only">Plays the source&apos;s own MP4 preview, muted.</span>
+            <span className="sr-only">Memutar preview MP4 milik sumbernya, tanpa suara.</span>
           ) : null}
         </div>
 

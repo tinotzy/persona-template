@@ -62,7 +62,7 @@ async function buildDataset(): Promise<Dataset> {
       upstreamTotal = live.total;
     } catch (error) {
       degraded = true;
-      notice = `Live source unreachable (${sanitizeMessage(error)}). Serving the bundled snapshot instead.`;
+      notice = `Sumber live nggak bisa dihubungi (${sanitizeMessage(error)}). Untuk sekarang yang disajikan snapshot bawaan.`;
     }
   }
 

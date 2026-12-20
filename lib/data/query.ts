@@ -252,20 +252,21 @@ export function runQuery(templates: Template[], queryInput: CatalogQuery): Catal
 export function describeTemplate(template: Template): string {
   const parts: string[] = [];
   const slotCount = template.slots;
-  const article = slotCount !== null && /^(8|11|18)/.test(String(slotCount)) ? "An" : "A";
-  const slotText =
-    slotCount === null
-      ? article
-      : slotCount === 1
-        ? `${article} single-slot`
-        : `${article} ${slotCount}-slot`;
+  const kind =
+    template.app === "capcut"
+      ? "template CapCut"
+      : template.app === "alight-motion"
+        ? "preset Alight Motion"
+        : "project";
   parts.push(
-    `${slotText} ${template.appLabel} ${template.app === "capcut" ? "template" : template.app === "alight-motion" ? "preset" : "project"}`,
+    slotCount === null
+      ? `${kind.charAt(0).toUpperCase()}${kind.slice(1)}`
+      : `${kind.charAt(0).toUpperCase()}${kind.slice(1)} ${slotCount} slot`,
   );
-  if (template.ratio) parts.push(`framed at ${template.ratio}`);
+  if (template.ratio) parts.push(`dengan rasio ${template.ratio}`);
   if (template.width && template.height) parts.push(`(${template.width}×${template.height})`);
   const duration = formatDuration(template.durationS);
-  if (duration) parts.push(`that runs ${duration}`);
+  if (duration) parts.push(`selama ${duration}`);
   return `${parts.join(" ")}.`;
 }
 

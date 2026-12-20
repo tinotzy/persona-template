@@ -44,40 +44,42 @@ export function FeaturedCard({ template, className, priority = true }: FeaturedC
 
           <div className="absolute left-3 top-3 flex flex-wrap gap-1.5">
             <AppTag app={template.app} tone="paper" />
-            <span className="tag bg-yellow">Editor&apos;s pick</span>
+            <span className="rounded-full bg-ink/85 px-2 py-[3px] text-[10px] font-semibold leading-none text-paper backdrop-blur">
+              Pilihan editor
+            </span>
           </div>
 
           {template.previewUrl ? (
-            <span className="absolute right-3 top-3 flex items-center gap-1.5 rounded-xl border border-line bg-ink px-2 py-1 font-mono text-[10px] uppercase tracking-[0.14em] text-paper">
+            <span className="absolute right-3 top-3 flex items-center gap-1.5 rounded-full bg-ink/80 px-2.5 py-1 text-[10px] font-semibold text-paper backdrop-blur">
               <Play className="h-3 w-3" fill="currentColor" strokeWidth={0} />
-              MP4
+              Preview
             </span>
           ) : null}
 
           <div className="absolute inset-x-0 bottom-0 p-4">
-            <h3 className="line-clamp-2 font-display text-2xl leading-[0.95] text-paper sm:text-3xl">
+            <h3 className="line-clamp-2 text-[19px] font-extrabold leading-tight text-paper sm:text-[24px]">
               {template.title}
             </h3>
           </div>
         </div>
 
-        <div className="flex items-stretch justify-between divide-x divide-line border-ink">
-          <dl className="flex flex-1 flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3 font-mono text-[10px] uppercase tracking-[0.12em]">
+        <div className="flex items-stretch justify-between divide-x divide-line border-line">
+          <dl className="flex flex-1 flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3 text-[11.5px] text-ink-mute">
             <div className="flex items-center gap-1.5">
-              <dt className="text-ink-mute">Ratio</dt>
-              <dd className="font-bold">{template.ratio ?? "n/a"}</dd>
+              <dt>Rasio</dt>
+              <dd className="font-semibold text-ink">{template.ratio ?? "n/a"}</dd>
             </div>
             <div className="flex items-center gap-1.5">
-              <dt className="text-ink-mute">Slots</dt>
-              <dd className="font-bold">{template.slots ?? "n/a"}</dd>
+              <dt>Slot</dt>
+              <dd className="font-semibold text-ink">{template.slots ?? "n/a"}</dd>
             </div>
             <div className="flex items-center gap-1.5">
-              <dt className="text-ink-mute">Run</dt>
-              <dd className="font-bold">{duration ?? "n/a"}</dd>
+              <dt>Durasi</dt>
+              <dd className="font-semibold text-ink">{duration ?? "n/a"}</dd>
             </div>
           </dl>
-          <span className="grid w-12 place-items-center bg-yellow">
-            <ArrowUpRight className="h-5 w-5" strokeWidth={2.8} />
+          <span className="grid w-12 place-items-center bg-accent/10 text-accent">
+            <ArrowUpRight className="h-5 w-5" strokeWidth={2.2} />
           </span>
         </div>
       </Link>

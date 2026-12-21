@@ -1,0 +1,27 @@
+{
+  "upstream": "https://templateviral.web.id",
+  "capturedAt": "2026-12-19T12:42:00.000Z",
+  "capturedFrom": [
+    "/api/templates?app=capcut&limit=30&offset=0",
+    "/api/templates?app=alight-motion&limit=30&offset=0",
+    "/api/templates?app=alight-motion&limit=30&offset=30",
+    "/api/t/{id} (detail records for the curated showcase set)"
+  ],
+  "counts": {
+    "total": 83,
+    "capcut": 21,
+    "alight-motion": 62,
+    "details": 13
+  },
+  "upstreamTotals": {
+    "all": 464,
+    "capcut": 21,
+    "alight-motion": 443
+  },
+  "notes": [
+    "Records are verbatim responses from the public template index; nothing was invented or edited.",
+    "CapCut is complete for the upstream index (21 of 21). Alight Motion holds 60 of 443 records.",
+    "Run scripts/fetch-catalog.mjs (or scrape.py + scripts/import-scrape.mjs) to refresh the full index.",
+    "Related-template records referenced by the detail payloads are promoted into the catalog at load time."
+  ]
+}

@@ -1,0 +1,1031 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type {
+  KeyboardEvent as ReactKeyboardEvent,
+  PointerEvent as ReactPointerEvent,
+} from "react";
+import {
+  ArrowUpRight,
+  Crop,
+  Download,
+  ImagePlus,
+  Loader2,
+  Pause,
+  Pencil,
+  Play,
+  ShieldCheck,
+  SquareStack,
+  Trash2,
+  Upload,
+  X,
+} from "lucide-react";
+
+import { cn } from "@/lib/cn";
+import {
+  aspectOf,
+  canvasSize,
+  clampAspect,
+  clipLengthOf,
+  sizeForShortEdge,
+} from "@/lib/editor/timeline";
+import {
+  PRESETS,
+  describePlan,
+  frameAt,
+  planOf,
+  presetById,
+  presetFor,
+  transitionLabel,
+  type FrameEnv,
+  type PresetId,
+  type SlotTransform,
+} from "@/lib/render/engine";
+import { paintScene } from "@/lib/render/paint";
+
+interface TemplateEditorProps {
+  templateId: string;
+  slotCount: number | null;
+  ratio: string | null;
+  width: number | null;
+  height: number | null;
+  durationS: number | null;
+  appLabel: string;
+  sourceEditorUrl: string;
+}
+
+interface SlotPhoto {
+  id: string;
+  url: string;
+  name: string;
+  image: HTMLImageElement | null;
+  failed: boolean;
+}
+
+type SlotList = Array<SlotPhoto | undefined>;
+
+interface ExportResult {
+  url: string;
+  size: number;
+  ext: string;
+  spec: string;
+}
+
+type Quality = "720" | "1080" | "source";
+
+const MAX_SLOTS = 12;
+const FRAMING = { zoom: 1, offsetX: 0, offsetY: 0 } as const;
+
+function formatClock(seconds: number): string {
+  const safe = Math.max(0, seconds);
+  const minutes = Math.floor(safe / 60);
+  const rest = safe - minutes * 60;
+  return `${minutes}:${rest.toFixed(1).padStart(4, "0")}`;
+}
+const MAX_BYTES = 25 * 1024 * 1024;
+const MIME_CANDIDATES = [
+  'video/mp4;codecs="avc1.42E01E"',
+  "video/mp4",
+  'video/webm;codecs="vp9"',
+  "video/webm",
+];
+
+function pickMime(): string | null {
+  if (typeof MediaRecorder === "undefined") return null;
+  for (const candidate of MIME_CANDIDATES) {
+    if (MediaRecorder.isTypeSupported(candidate)) return candidate;
+  }
+  return null;
+}
+
+function formatBytes(bytes: number): string {
+  if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+export function TemplateEditor({
+  templateId,
+  slotCount,
+  ratio,
+  width,
+  height,
+  durationS,
+  appLabel,
+  sourceEditorUrl,
+}: TemplateEditorProps) {
+  const total = Math.max(1, Math.min(MAX_SLOTS, slotCount ?? MAX_SLOTS));
+  const aspect = clampAspect(aspectOf(width, height, ratio));
+  const size = useMemo(() => canvasSize(aspect), [aspect]);
+  const clipLength = clipLengthOf(durationS, total);
+
+  const [photos, setPhotos] = useState<SlotList>([]);
+  const [active, setActive] = useState(0);
+  const [playing, setPlaying] = useState(false);
+  const [fit, setFit] = useState<"fill" | "fit">("fill");
+  const [presetId, setPresetId] = useState<PresetId>(() =>
+    presetFor(templateId, slotCount),
+  );
+  const [transforms, setTransforms] = useState<Array<SlotTransform | null>>([]);
+  const [timeS, setTimeS] = useState(0);
+  const [quality, setQuality] = useState<Quality>("1080");
+  const [fps, setFps] = useState<30 | 60>(30);
+  const [dragging, setDragging] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [exporting, setExporting] = useState(false);
+  const [exportProgress, setExportProgress] = useState(0);
+  const [result, setResult] = useState<ExportResult | null>(null);
+  const [exportError, setExportError] = useState<string | null>(null);
+
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const barRef = useRef<HTMLDivElement>(null);
+  const cancelledRef = useRef(false);
+  const lastPctRef = useRef(-1);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const targetRef = useRef<number | null>(null);
+  const urlsRef = useRef<string[]>([]);
+  const rafRef = useRef<number | null>(null);
+  const elapsedRef = useRef(0);
+  const recorderRef = useRef<MediaRecorder | null>(null);
+  const resultUrlRef = useRef<string | null>(null);
+
+  const plan = useMemo(
+    () => planOf(presetId, { slotCount: total, durationS: clipLength }),
+    [clipLength, presetId, total],
+  );
+  const planSummary = describePlan(plan);
+  const qualityEdge =
+    quality === "source"
+      ? Math.min(2160, Math.max(480, Math.min(width ?? 1080, height ?? 1080)))
+      : Number(quality);
+  const exportSize = sizeForShortEdge(aspect, qualityEdge);
+
+  const stateRef = useRef({ photos, fit, transforms });
+  stateRef.current = { photos, fit, transforms };
+  const timeUiRef = useRef(0);
+
+  /* ------------------------------------------------------------- rendering */
+
+  const drawFrame = useCallback(
+    (ctx: CanvasRenderingContext2D, time: number) => {
+      // Size comes from the canvas itself so the same painter can draw the
+      // on-screen preview and an off-screen export at any resolution.
+      const W = ctx.canvas.width;
+      const H = ctx.canvas.height;
+      const { photos: list, fit: mode, transforms: framing } = stateRef.current;
+      const filled = list.filter(Boolean) as SlotPhoto[];
+
+      ctx.save();
+      ctx.fillStyle = "#151515";
+      ctx.fillRect(0, 0, W, H);
+
+      if (filled.length === 0) {
+        ctx.fillStyle = "#F5F0E6";
+        ctx.fillRect(0, 0, W, H);
+        ctx.fillStyle = "#151515";
+        ctx.font = `700 ${Math.round(W * 0.045)}px ui-monospace, monospace`;
+        ctx.textAlign = "center";
+        ctx.fillText("ADD YOUR PHOTOS", W / 2, H / 2 - 8);
+        ctx.font = `${Math.round(W * 0.032)}px ui-monospace, monospace`;
+        ctx.fillText("LOCAL PREVIEW", W / 2, H / 2 + Math.round(W * 0.05));
+        ctx.restore();
+        return;
+      }
+
+      const images = Array.from({ length: total }, (_, index) => {
+        const img = list[index]?.image;
+        if (!img) return null;
+        return {
+          width: img.naturalWidth || img.width,
+          height: img.naturalHeight || img.height,
+        };
+      });
+
+      const env: FrameEnv = {
+        width: W,
+        height: H,
+        slotCount: total,
+        durationS: clipLength,
+        fill: mode,
+        images,
+        presetId,
+        seed: templateId,
+        transforms: framing,
+      };
+      const frame = frameAt(env, time);
+      paintScene(
+        ctx,
+        frame,
+        Array.from({ length: total }, (_, index) => list[index]?.image ?? null),
+      );
+    },
+    // `transforms` is read through the ref, but changing it must invalidate
+    // this callback so the still frame repaints after a framing tweak.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [clipLength, presetId, templateId, total, transforms],
+  );
+
+  const showTime = useCallback(
+    (time: number) => {
+      const canvas = canvasRef.current;
+      const ctx = canvas?.getContext("2d");
+      const clamped = Math.min(clipLength, Math.max(0, time));
+      elapsedRef.current = clamped;
+      timeUiRef.current = clamped;
+      setTimeS(clamped);
+      if (ctx) drawFrame(ctx, Math.min(clipLength - 0.001, clamped));
+      if (barRef.current) {
+        barRef.current.style.width = `${Math.round((clamped / clipLength) * 100)}%`;
+      }
+    },
+    [clipLength, drawFrame],
+  );
+
+  const renderStatic = useCallback(
+    (index: number) => {
+      const per = clipLength / total;
+      showTime(Math.min(clipLength - 0.001, index * per + per * 0.35));
+    },
+    [clipLength, showTime, total],
+  );
+
+  useEffect(() => {
+    if (!playing) renderStatic(active);
+  }, [active, playing, renderStatic, size, fit]);
+
+  useEffect(() => {
+    if (!playing) return;
+    const per = clipLength / total;
+    const startAt = elapsedRef.current;
+    let start = 0;
+
+    const tick = (now: number) => {
+      if (!start) start = now - startAt * 1000;
+      const elapsed = ((now - start) / 1000) % clipLength;
+      elapsedRef.current = elapsed;
+      const canvas = canvasRef.current;
+      const ctx = canvas?.getContext("2d");
+      if (ctx) drawFrame(ctx, elapsed);
+      if (barRef.current) {
+        barRef.current.style.width = `${Math.round((elapsed / clipLength) * 100)}%`;
+      }
+      if (Math.abs(elapsed - timeUiRef.current) > 0.08) {
+        timeUiRef.current = elapsed;
+        setTimeS(elapsed);
+      }
+      setActive((current) => {
+        const next = Math.min(total - 1, Math.floor(elapsed / per));
+        return next === current ? current : next;
+      });
+      rafRef.current = requestAnimationFrame(tick);
+    };
+
+    rafRef.current = requestAnimationFrame(tick);
+    return () => {
+      if (rafRef.current) cancelAnimationFrame(rafRef.current);
+      rafRef.current = null;
+    };
+  }, [clipLength, drawFrame, playing, total]);
+
+  useEffect(() => {
+    return () => {
+      if (rafRef.current) cancelAnimationFrame(rafRef.current);
+      if (resultUrlRef.current) URL.revokeObjectURL(resultUrlRef.current);
+      for (const url of urlsRef.current) URL.revokeObjectURL(url);
+    };
+  }, []);
+
+  /* ---------------------------------------------------------------- photos */
+
+  const activeFraming = transforms[active] ?? FRAMING;
+
+  const patchFraming = (patch: Partial<SlotTransform>) => {
+    setTransforms((current) => {
+      const next = [...current];
+      next[active] = { ...(next[active] ?? FRAMING), ...patch };
+      return next;
+    });
+    setResult(null);
+  };
+
+  const resetFraming = () => {
+    setTransforms((current) => {
+      const next = [...current];
+      next[active] = null;
+      return next;
+    });
+    setResult(null);
+  };
+
+  const scrubTo = (clientX: number, element: HTMLElement) => {
+    const rect = element.getBoundingClientRect();
+    const ratio = rect.width > 0 ? (clientX - rect.left) / rect.width : 0;
+    setPlaying(false);
+    showTime(Math.min(1, Math.max(0, ratio)) * clipLength);
+  };
+
+  const startScrub = (event: ReactPointerEvent<HTMLDivElement>) => {
+    event.currentTarget.setPointerCapture(event.pointerId);
+    scrubTo(event.clientX, event.currentTarget);
+  };
+
+  const moveScrub = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (event.buttons !== 1) return;
+    scrubTo(event.clientX, event.currentTarget);
+  };
+
+  const keyScrub = (event: ReactKeyboardEvent<HTMLDivElement>) => {
+    if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+    event.preventDefault();
+    const step = event.shiftKey ? 1 : 0.2;
+    setPlaying(false);
+    showTime(elapsedRef.current + (event.key === "ArrowRight" ? step : -step));
+  };
+
+  const openPicker = (index: number | null) => {
+    targetRef.current = index;
+    inputRef.current?.click();
+  };
+
+  const releaseIfUnused = (photo: SlotPhoto, list: SlotList) => {
+    if (!list.some((item) => item?.url === photo.url)) URL.revokeObjectURL(photo.url);
+  };
+
+  const acceptFiles = useCallback(
+    (fileList: FileList | null, index: number | null) => {
+      if (!fileList || fileList.length === 0) return;
+      const files = Array.from(fileList);
+      const valid: File[] = [];
+
+      for (const file of files) {
+        if (!file.type.startsWith("image/")) {
+          setError(`“${file.name}” is not an image file.`);
+          continue;
+        }
+        if (file.size > MAX_BYTES) {
+          setError(`“${file.name}” is larger than 25 MB.`);
+          continue;
+        }
+        valid.push(file);
+      }
+      if (valid.length === 0) return;
+      if (valid.length === files.length) setError(null);
+
+      const created: SlotPhoto[] = valid.map((file) => {
+        const url = URL.createObjectURL(file);
+        urlsRef.current.push(url);
+        const image = typeof Image !== "undefined" ? new Image() : null;
+        const entry: SlotPhoto = {
+          id: `${file.name}-${file.size}-${url}`,
+          url,
+          name: file.name,
+          image: null,
+          failed: false,
+        };
+        if (image) {
+          image.onload = () => {
+            entry.image = image;
+            if (!playing) renderStatic(active);
+          };
+          image.onerror = () => {
+            entry.failed = true;
+          };
+          image.src = url;
+        }
+        return entry;
+      });
+
+      setPhotos((current) => {
+        const next: SlotList = [...current];
+        if (index !== null && index < total) {
+          const replaced = next[index];
+          next[index] = created.shift();
+          if (replaced) releaseIfUnused(replaced, next);
+        }
+        for (const photo of created) {
+          const hole = next.findIndex((item) => !item);
+          if (hole >= 0) next[hole] = photo;
+          else if (next.length < total) next.push(photo);
+          else if (photo.url) URL.revokeObjectURL(photo.url);
+        }
+        return next;
+      });
+
+      setResult(null);
+      setExportError(null);
+      if (index !== null) setActive(index);
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [total, playing, active, renderStatic],
+  );
+
+  const removeAt = (index: number) => {
+    setPhotos((current) => {
+      const next: SlotList = [...current];
+      const removed = next[index];
+      next[index] = undefined;
+      if (removed) releaseIfUnused(removed, next);
+      return next;
+    });
+    setPlaying(false);
+    setError(null);
+    setResult(null);
+  };
+
+  const clearAll = () => {
+    for (const url of urlsRef.current) URL.revokeObjectURL(url);
+    urlsRef.current = [];
+    setPhotos([]);
+    setActive(0);
+    setPlaying(false);
+    setResult(null);
+    if (barRef.current) barRef.current.style.width = "0%";
+    elapsedRef.current = 0;
+  };
+
+  /* ---------------------------------------------------------------- export */
+
+  const cancelExport = () => {
+    cancelledRef.current = true;
+    recorderRef.current?.stop();
+    recorderRef.current = null;
+    setExporting(false);
+    setExportProgress(0);
+  };
+
+  const exportVideo = async () => {
+    if (photos.filter(Boolean).length === 0) return;
+
+    const mime = pickMime();
+    if (!mime) {
+      setExportError("Browser ini nggak bisa merekam video. Coba Chrome, Edge, atau Safari 14.5+.");
+      return;
+    }
+
+    setPlaying(false);
+    setExporting(true);
+    setExportError(null);
+    setExportProgress(0);
+    cancelledRef.current = false;
+    lastPctRef.current = -1;
+    if (resultUrlRef.current) {
+      URL.revokeObjectURL(resultUrlRef.current);
+      resultUrlRef.current = null;
+    }
+    setResult(null);
+
+    const qualityEdge =
+      quality === "source"
+        ? Math.min(2160, Math.max(480, Math.min(width ?? 1080, height ?? 1080)))
+        : Number(quality);
+    const outSize = sizeForShortEdge(aspect, qualityEdge);
+    const spec = `${outSize.width}×${outSize.height} · ${fps} fps`;
+
+    try {
+      const out = document.createElement("canvas");
+      out.width = outSize.width;
+      out.height = outSize.height;
+      const octx = out.getContext("2d");
+      if (!octx) {
+        setExportError("Nggak bisa bikin canvas export di browser ini.");
+        setExporting(false);
+        return;
+      }
+
+      const stream = out.captureStream(fps);
+      const recorder = new MediaRecorder(stream, {
+        mimeType: mime,
+        videoBitsPerSecond: Math.round(outSize.width * outSize.height * fps * 0.09),
+      });
+      recorderRef.current = recorder;
+      const chunks: BlobPart[] = [];
+      recorder.ondataavailable = (event) => {
+        if (event.data && event.data.size > 0) chunks.push(event.data);
+      };
+
+      const finished = new Promise<void>((resolve) => {
+        recorder.onstop = () => resolve();
+      });
+
+      recorder.start();
+      const startTime = performance.now();
+
+      await new Promise<void>((resolve) => {
+        const step = (now: number) => {
+          const time = (now - startTime) / 1000;
+          if (time >= clipLength) {
+            drawFrame(octx, clipLength - 0.02);
+            resolve();
+            return;
+          }
+          if (cancelledRef.current) {
+            resolve();
+            return;
+          }
+          drawFrame(octx, time);
+          const pct = Math.round(Math.min(0.99, time / clipLength) * 100);
+          if (pct !== lastPctRef.current) {
+            lastPctRef.current = pct;
+            setExportProgress(pct / 100);
+          }
+          requestAnimationFrame(step);
+        };
+        requestAnimationFrame(step);
+      });
+
+      recorder.stop();
+      await finished;
+      stream.getTracks().forEach((track) => track.stop());
+      recorderRef.current = null;
+
+      if (cancelledRef.current) {
+        setExporting(false);
+        setExportProgress(0);
+        return;
+      }
+
+      const blob = new Blob(chunks, { type: mime });
+      if (blob.size === 0) {
+        setExportError("Hasil rekamannya kosong. Coba lagi dengan foto lebih sedikit atau lebih kecil.");
+        setExporting(false);
+        return;
+      }
+
+      const url = URL.createObjectURL(blob);
+      resultUrlRef.current = url;
+      setResult({
+        url,
+        size: blob.size,
+        ext: mime.includes("mp4") ? "mp4" : "webm",
+        spec,
+      });
+      setExportProgress(1);
+      elapsedRef.current = 0;
+      setPlaying(false);
+      renderStatic(active);
+    } catch (caught) {
+      console.error("[editor] export failed", caught);
+      setExportError("Perekaman gagal di browser ini. Coba Chrome di desktop atau Android.");
+    } finally {
+      setExporting(false);
+    }
+  };
+
+  /* ------------------------------------------------------------------- ui */
+
+  const filled = photos.filter(Boolean).length;
+  const slots = Array.from({ length: total }, (_, index) => photos[index]);
+  const fileName = `persona-${templateId}-preview`;
+
+  return (
+    <div className="rounded-xl border border-line bg-paper shadow-card">
+      <input
+        ref={inputRef}
+        type="file"
+        accept="image/*"
+        multiple
+        className="sr-only"
+        onChange={(event) => {
+          acceptFiles(event.target.files, targetRef.current);
+          targetRef.current = null;
+          event.target.value = "";
+        }}
+      />
+
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b-[3px] border-ink bg-yellow px-3 py-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="font-mono text-[10px] font-bold uppercase tracking-[0.2em]">
+            Workbench foto
+          </span>
+          <span className="tag bg-paper">
+            {slotCount === null ? "jumlah slot n/a" : `${total} slot`}
+          </span>
+          <span className="tag bg-ink text-paper">{clipLength.toFixed(1)}s</span>
+          <span className="tag bg-paper">{presetById(presetId).name}</span>
+        </div>
+        <span className="text-[10.5px] text-ink-mute">
+          on-device · nggak ada yang diunggah
+        </span>
+      </div>
+
+      <div className="grid gap-4 p-3 sm:p-4 lg:grid-cols-12">
+        {/* ------------------------------------------------------------ stage */}
+        <div className="lg:col-span-7">
+          <div
+            role="group"
+            aria-label="Preview workbench foto"
+            onDragOver={(event) => {
+              event.preventDefault();
+              setDragging(true);
+            }}
+            onDragLeave={() => setDragging(false)}
+            onDrop={(event) => {
+              event.preventDefault();
+              setDragging(false);
+              acceptFiles(event.dataTransfer.files, null);
+            }}
+            className={cn(
+              "relative mx-auto overflow-hidden rounded-xl border border-line bg-ink",
+              dragging && "ring-2 ring-accent ring-offset-2",
+            )}
+            style={{ maxWidth: `calc(70vh * ${aspect})` }}
+          >
+            <canvas
+              ref={canvasRef}
+              width={size.width}
+              height={size.height}
+              className="block h-auto w-full"
+              aria-label={`${total}-slot preview at ${ratio ?? "the source ratio"}`}
+            />
+
+            <div className="pointer-events-none absolute left-2 top-2 grid h-7 min-w-7 place-items-center rounded-full bg-paper/90 px-1.5 text-[11px] font-bold text-ink backdrop-blur">
+              {active + 1}/{total}
+            </div>
+
+            {filled === 0 ? (
+              <div className="absolute inset-0 grid place-items-center bg-paper/70 px-4">
+                <button
+                  type="button"
+                  onClick={() => openPicker(null)}
+                  className="btn btn-sm btn-primary"
+                >
+                  <Upload className="h-3.5 w-3.5" strokeWidth={2.4} />
+                  Pilih foto
+                </button>
+              </div>
+            ) : null}
+
+            <div className="absolute inset-x-2 bottom-2 flex items-end justify-between gap-2">
+              <div className="flex gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => setPlaying((value) => !value)}
+                  disabled={filled === 0 || exporting}
+                  aria-pressed={playing}
+                  className="btn btn-sm btn-paper disabled:opacity-60"
+                >
+                  {playing ? (
+                    <Pause className="h-3.5 w-3.5" strokeWidth={3} />
+                  ) : (
+                    <Play className="h-3.5 w-3.5" strokeWidth={3} />
+                  )}
+                  {playing ? "Jeda" : "Putar"}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setFit(fit === "fill" ? "fit" : "fill")}
+                  className="btn btn-sm btn-paper"
+                  aria-pressed={fit === "fit"}
+                >
+                  <Crop className="h-3.5 w-3.5" strokeWidth={2.4} />
+                  {fit === "fill" ? "Isi" : "Pas"}
+                </button>
+              </div>
+              <button
+                type="button"
+                onClick={() => openPicker(active)}
+                className="btn btn-sm btn-paper"
+              >
+                <Pencil className="h-3.5 w-3.5" strokeWidth={2.4} />
+                Ganti
+              </button>
+            </div>
+
+            {exporting ? (
+              <div className="absolute inset-0 grid place-items-center bg-ink/75 px-4 text-paper">
+                <div className="w-full max-w-xs text-center">
+                  <Loader2 className="mx-auto h-6 w-6 animate-spin" strokeWidth={3} />
+                  <p className="mt-2 font-mono text-[10px] uppercase tracking-[0.16em]">
+                    Merekam {Math.round(exportProgress * 100)}%
+                  </p>
+                  <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-paper/25">
+                    <div
+                      className="h-full bg-yellow"
+                      style={{ width: `${Math.round(exportProgress * 100)}%` }}
+                    />
+                  </div>
+                  <button type="button" onClick={cancelExport} className="btn btn-sm btn-paper mt-3">
+                    Cancel
+                  </button>
+                </div>
+              </div>
+            ) : null}
+          </div>
+
+          <div className="mt-2 flex items-center gap-2">
+            <div
+              role="slider"
+              tabIndex={0}
+              aria-label="Timeline position"
+              aria-valuemin={0}
+              aria-valuemax={Math.round(clipLength * 10) / 10}
+              aria-valuenow={Math.round(timeS * 10) / 10}
+              aria-valuetext={`${formatClock(timeS)} of ${formatClock(clipLength)}`}
+              onPointerDown={startScrub}
+              onPointerMove={moveScrub}
+              onKeyDown={keyScrub}
+              className="relative h-4 flex-1 cursor-pointer touch-none rounded-xl border border-line bg-paper focus:outline focus:outline-2 focus:outline-offset-2 focus:outline-ink"
+            >
+              <div ref={barRef} className="h-full bg-ink" style={{ width: "0%" }} />
+            </div>
+            <span className="font-mono text-[9px] tabular-nums text-ink/70">
+              {formatClock(timeS)}/{formatClock(clipLength)}
+            </span>
+          </div>
+
+          <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+            <p className="text-[10.5px] text-ink-mute">
+              {filled}/{total} terisi · mode {fit === "fill" ? "isi" : "pas"} ·{" "}
+              {durationS ? `${durationS.toFixed(1)}s durasi` : `${clipLength.toFixed(1)}s klip`}
+            </p>
+            <div className="flex flex-wrap gap-1.5">
+              <button type="button" onClick={() => openPicker(null)} className="btn btn-sm btn-paper">
+                <ImagePlus className="h-3.5 w-3.5" strokeWidth={2.4} />
+                Tambah foto
+              </button>
+              {filled > 0 ? (
+                <button type="button" onClick={clearAll} className="btn btn-sm btn-paper">
+                  <Trash2 className="h-3.5 w-3.5" strokeWidth={2.4} />
+                  Hapus semua
+                </button>
+              ) : null}
+            </div>
+          </div>
+        </div>
+
+        {/* ------------------------------------------------------------ slots */}
+        <div className="lg:col-span-5">
+          <ul className="grid grid-cols-3 gap-2">
+            {slots.map((photo, index) => (
+              <li key={index}>
+                <div
+                  className={cn(
+                    "relative aspect-square overflow-hidden border border-line",
+                    index === active ? "bg-yellow" : "bg-paper-dim",
+                  )}
+                >
+                  {photo ? (
+                    <>
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={photo.url}
+                        alt={`Slot ${index + 1}`}
+                        className="h-full w-full object-cover"
+                        draggable={false}
+                      />
+                      <button
+                        type="button"
+                        onClick={() => removeAt(index)}
+                        aria-label={`Remove photo from slot ${index + 1}`}
+                        className="absolute right-0.5 top-0.5 grid h-6 w-6 place-items-center rounded-xl border border-line bg-paper transition-colors hover:bg-coral"
+                      >
+                        <X className="h-3 w-3" strokeWidth={3} />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => openPicker(index)}
+                        aria-label={`Replace photo in slot ${index + 1}`}
+                        className="absolute bottom-0 right-0 grid h-6 w-6 place-items-center rounded-full border border-line bg-paper transition-colors hover:bg-blue"
+                      >
+                        <Pencil className="h-3 w-3" strokeWidth={3} />
+                      </button>
+                    </>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => openPicker(index)}
+                      aria-label={`Add photo to slot ${index + 1}`}
+                      className="grid h-full w-full place-items-center transition-colors hover:bg-paper"
+                    >
+                      <ImagePlus className="h-5 w-5 text-ink/55" strokeWidth={2.4} />
+                    </button>
+                  )}
+                  <span className="pointer-events-none absolute bottom-0 left-0 grid h-5 min-w-5 place-items-center rounded-tr-lg bg-paper/90 px-1 text-[9px] font-bold backdrop-blur">
+                    {index + 1}
+                  </span>
+                </div>
+              </li>
+            ))}
+          </ul>
+
+          <div className="mt-3 rounded-xl border border-line bg-paper-dim px-2.5 py-2">
+            <div className="flex items-center justify-between gap-2">
+              <p className="font-mono text-[9px] font-bold uppercase tracking-[0.16em]">
+                Framing · slot {active + 1}
+              </p>
+              <button
+                type="button"
+                onClick={resetFraming}
+                className="font-mono text-[9px] uppercase tracking-[0.1em] underline decoration-2 underline-offset-2"
+              >
+                Reset
+              </button>
+            </div>
+            {photos[active] ? (
+              <div className="mt-1.5 space-y-1.5">
+                {([
+                  ["Zoom", "zoom", 1, 2.5],
+                  ["X", "offsetX", -0.5, 0.5],
+                  ["Y", "offsetY", -0.5, 0.5],
+                ] as const).map(([label, key, min, max]) => (
+                  <label key={key} className="flex items-center gap-2">
+                    <span className="w-9 font-mono text-[9px] uppercase tracking-[0.1em]">
+                      {label}
+                    </span>
+                    <input
+                      type="range"
+                      min={min}
+                      max={max}
+                      step={0.01}
+                      value={activeFraming[key]}
+                      onChange={(event) => patchFraming({ [key]: Number(event.target.value) })}
+                      aria-label={`${label} for slot ${active + 1}`}
+                      className="h-1.5 flex-1 cursor-pointer accent-[#6C5CE7]"
+                    />
+                    <span className="w-9 text-right font-mono text-[9px] tabular-nums text-ink/60">
+                      {activeFraming[key].toFixed(2)}
+                    </span>
+                  </label>
+                ))}
+              </div>
+            ) : (
+              <p className="mt-1.5 font-mono text-[9px] uppercase tracking-[0.1em] text-ink/60">
+                Masukkan foto ke slot ini buat atur framing.
+              </p>
+            )}
+          </div>
+
+          {error ? (
+            <p
+              role="alert"
+              className="mt-2 rounded-xl border border-line bg-coral px-2 py-1.5 font-mono text-[9px] uppercase tracking-[0.1em]"
+            >
+              {error}
+            </p>
+          ) : null}
+
+          <div className="mt-3 rounded-xl border border-line bg-paper-dim px-2.5 py-2">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-ink-mute">
+              Render engine v1 · preset
+            </p>
+            <div className="mt-2 grid grid-cols-2 gap-1.5" role="group" aria-label="Render preset">
+              {PRESETS.map((preset) => {
+                const selected = preset.id === presetId;
+                return (
+                  <button
+                    key={preset.id}
+                    type="button"
+                    aria-pressed={selected}
+                    onClick={() => {
+                      setPresetId(preset.id);
+                      setResult(null);
+                      setExportError(null);
+                    }}
+                    className={cn(
+                      "rounded-xl border border-line px-2 py-1.5 text-left font-mono text-[9px] font-bold uppercase tracking-[0.1em] transition-transform hover:-translate-y-0.5",
+                      selected ? "bg-ink text-paper" : "bg-paper",
+                    )}
+                  >
+                    {preset.name}
+                    <span
+                      aria-hidden="true"
+                      className="mt-1 block h-1 w-full border border-line"
+                      style={{ backgroundColor: selected ? preset.accent : "#ECEEF2" }}
+                    />
+                  </button>
+                );
+              })}
+            </div>
+            <p className="mt-2 text-[11px] leading-relaxed text-ink/80">
+              {presetById(presetId).blurb}
+            </p>
+            <p className="mt-1 font-mono text-[9px] uppercase tracking-[0.1em] text-ink/60">
+              {planSummary}
+            </p>
+          </div>
+
+          <div className="mt-3 rounded-xl border border-line px-2.5 py-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-1.5">
+                <span className="font-mono text-[9px] uppercase tracking-[0.14em]">Res</span>
+                {(["720", "1080", "source"] as const).map((option) => (
+                  <button
+                    key={option}
+                    type="button"
+                    aria-pressed={quality === option}
+                    onClick={() => {
+                      setQuality(option);
+                      setResult(null);
+                    }}
+                    className={cn(
+                      "rounded-xl border border-line px-1.5 py-0.5 font-mono text-[9px] font-bold uppercase",
+                      quality === option ? "bg-ink text-paper" : "bg-paper",
+                    )}
+                  >
+                    {option === "source" ? "Asli" : `${option}p`}
+                  </button>
+                ))}
+              </div>
+              <div className="flex items-center gap-1.5">
+                <span className="font-mono text-[9px] uppercase tracking-[0.14em]">FPS</span>
+                {([30, 60] as const).map((option) => (
+                  <button
+                    key={option}
+                    type="button"
+                    aria-pressed={fps === option}
+                    onClick={() => {
+                      setFps(option);
+                      setResult(null);
+                    }}
+                    className={cn(
+                      "rounded-xl border border-line px-1.5 py-0.5 font-mono text-[9px] font-bold uppercase",
+                      fps === option ? "bg-ink text-paper" : "bg-paper",
+                    )}
+                  >
+                    {option}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <p className="mt-1 font-mono text-[9px] uppercase tracking-[0.1em] text-ink/60">
+              {exportSize.width}×{exportSize.height} · {fps} fps · MP4 (WebM fallback)
+            </p>
+          </div>
+
+          <button
+            type="button"
+            onClick={exportVideo}
+            disabled={filled === 0 || exporting}
+            className="btn btn-primary mt-3 w-full disabled:opacity-60"
+          >
+            {exporting ? (
+              <Loader2 className="h-4 w-4 animate-spin" strokeWidth={3} />
+            ) : (
+              <SquareStack className="h-4 w-4" strokeWidth={2.8} />
+            )}
+            {exporting ? `Merekam ${Math.round(exportProgress * 100)}%` : "Export video preview"}
+          </button>
+
+          {exportError ? (
+            <p
+              role="alert"
+              className="mt-2 rounded-xl border border-line bg-coral px-2 py-1.5 text-[11px] leading-relaxed"
+            >
+              {exportError}
+            </p>
+          ) : null}
+
+          {result ? (
+            <div className="mt-2 rounded-xl border border-line bg-green px-3 py-2.5">
+              <p className="font-mono text-[9px] font-bold uppercase tracking-[0.16em]">
+                Klip siap · {formatBytes(result.size)} · {result.ext.toUpperCase()}
+              </p>
+              <a
+                href={result.url}
+                download={`${fileName}.${result.ext}`}
+                className="btn btn-sm btn-paper mt-2 w-full"
+              >
+                <Download className="h-3.5 w-3.5" strokeWidth={2.4} />
+                Simpan {fileName}.{result.ext}
+              </a>
+              <p className="mt-1.5 font-mono text-[9px] uppercase tracking-[0.1em] text-ink/70">
+                {presetById(presetId).name} · {total} slot · {clipLength.toFixed(1)}s · crop {fit}
+              </p>
+              <p className="mt-0.5 font-mono text-[9px] uppercase tracking-[0.1em] text-ink/70">
+                {result.spec} · {quality === "source" ? "resolusi asli" : quality === "1080" ? "1080p" : "720p"}
+              </p>
+            </div>
+          ) : null}
+
+          <div className="mt-3 rounded-xl border border-line bg-blue px-3 py-2.5">
+            <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.1em]">
+              <ShieldCheck className="h-3.5 w-3.5" strokeWidth={2.2} />
+              Export ini apa
+            </p>
+            <p className="mt-1.5 text-[11.5px] leading-relaxed text-ink-soft">
+              Fotomu, jumlah slot record ini, rasio, dan durasinya, digambar oleh{" "}
+              <strong>render engine kami sendiri</strong> dengan preset{" "}
+              <strong>{presetById(presetId).name}</strong> ({transitionLabel(plan)}). Ini bukan
+              transisi asli template {appLabel} — itu cuma ada di project sumbernya — dan nggak
+              ada file yang diunggah.
+            </p>
+            <p className="mt-2 text-[10.5px] text-ink-mute">
+              Record #{templateId} · {playing ? "memutar" : exporting ? "merekam" : "idle"}
+            </p>
+            <a
+              href={sourceEditorUrl}
+              target="_blank"
+              rel="noreferrer noopener"
+              className="btn btn-sm btn-paper mt-2.5 w-full"
+            >
+              <ArrowUpRight className="h-3.5 w-3.5" strokeWidth={2.4} />
+              Buka editor asli di sumbernya
+            </a>
+            <p className="mt-1 font-mono text-[9px] uppercase leading-relaxed tracking-[0.1em] text-ink/70">
+              Transisi asli + render HD terjadi di sana, dengan slot foto yang sama.
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

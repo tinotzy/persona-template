@@ -35,8 +35,9 @@ metadata.
   record's published slots, replace or clear individual frames, switch Fill/Fit cropping, frame
   each slot individually (zoom 1–2.5×, pan X/Y — clamped to the photo's own overflow so the
   background can never show through), scrub the timeline with the pointer or arrow keys, pick
-  one of four presets from our own render engine, choose export quality (720p / 1080p / source
-  resolution) and frame rate (30 / 60 fps), then record to a video file (`video/mp4` where the
+  one of four presets from our own render engine, set the pacing of each slot so the rhythm can
+  match the template's own preview, choose export quality (720p / 1080p / source resolution) and
+  frame rate (30 / 60 fps), then record to a video file (`video/mp4` where the
   browser supports it, otherwise WebM) and save it. Recording happens on an off-screen canvas at
   the chosen resolution, so the exported file is not limited to the preview's on-screen size.
   Everything runs on the visitor's device — no upload, no server, object URLs revoked on
@@ -55,6 +56,14 @@ effect:
   attaches a transition to each boundary (share of the slot, hard cap, easing).
   `presetFor(id, slots)` picks the default preset from the record id, so a record always
   renders the same way and short templates get the snappier presets.
+- **Pacing per slot** — passing `slotDurations` to `planOf()` (and to `frameAt()` via
+  `FrameEnv`) replaces even tiling with an explicit schedule: the workbench exposes one number
+  input per slot so the rhythm can be matched against the template's own preview, and the
+  exported clip length becomes the sum. Values are clamped per slot (0.2–30 s), a schedule over
+  60 s is scaled down as a whole so the proportions survive, and anything unusable (empty list,
+  `NaN`, non-positive entry, more slots than the engine draws) falls back to even tiling instead
+  of rendering a broken plan. Transitions scale with the slot they enter, so a 0.5 s slot gets a
+  0.15 s blend rather than the preset's full-length one.
 - **Pure scene graph** — `frameAt(env, t)` turns a timestamp into a list of drawing ops
   (images with cover-fit maths, clip windows, rects, text) without touching the DOM, so the
   schedule can be asserted in plain Node. `lib/render/paint.ts` is the only DOM-aware file and
@@ -403,10 +412,11 @@ Executed in this workspace:
   source detection, meta/entity parsing, ISO durations, ratio mapping, CapCut and Alight
   drafts, oEmbed drafts with caption template links, title de-branding + app inference,
   metadata-free pages),
-  `npm run check:render` (11 groups — schedule
+  `npm run check:render` (14 groups — schedule
   tiling, easing, preset determinism, frame stability, op bounds and canvas coverage, each
-  transition kind, empty slots, clamping, edge-case records, chrome/seed variation, and
-  per-slot framing staying covered at any zoom/pan).
+  transition kind, empty slots, clamping, edge-case records, chrome/seed variation,
+  per-slot framing staying covered at any zoom/pan, custom pacing following its seconds exactly,
+  pacing input clamping/scaling/validation, and frames honouring the custom schedule).
 - Routes render `200`: `/`, `/explore`, `/capcut`, `/alight-motion`, `/search?q=…`, `/t/166`,
   `/t/1517` (relation-only record), `/sitemap.xml`, `/robots.txt`, `/opengraph-image`.
 - Snapshot mode: `/api/templates` returns 124 records with facets; `?q=jj` → 14 matches;

@@ -181,31 +181,90 @@ export interface Plan {
   slotDuration: number;
   slotCount: number;
   segments: Segment[];
+  /** True when the schedule came from explicit per-slot durations. */
+  custom: boolean;
+  /** Resolved seconds per slot — always `slotCount` entries. */
+  slotDurations: number[];
 }
 
-/** Build the slot schedule for a record: length, slot count, transitions. */
+/** Bounds for a single slot, and for the whole clip. */
+export const MIN_SLOT_S = 0.2;
+export const MAX_SLOT_S = 30;
+export const MAX_CLIP_S = 60;
+export const MAX_PLAN_SLOTS = 24;
+
+function roundMs(value: number): number {
+  return Math.round(value * 1000) / 1000;
+}
+
+/**
+ * Normalise a hand-set (or scraped) pacing list.
+ *
+ * Anything unusable — a non-array, an empty list, more slots than the engine
+ * draws, or a single non-positive/NaN entry — returns `null` so the caller falls
+ * back to even tiling instead of rendering a schedule nobody asked for.
+ */
+export function sanitizeSlotDurations(values: number[] | null | undefined): number[] | null {
+  if (!Array.isArray(values) || values.length === 0) return null;
+  if (values.length > MAX_PLAN_SLOTS) return null;
+  const cleaned: number[] = [];
+  for (const value of values) {
+    if (!Number.isFinite(value) || value <= 0) return null;
+    cleaned.push(roundMs(Math.min(MAX_SLOT_S, Math.max(MIN_SLOT_S, value))));
+  }
+  const total = cleaned.reduce((sum, value) => sum + value, 0);
+  if (total <= MAX_CLIP_S) return cleaned;
+  // Over-long schedules are scaled down as a whole, so the rhythm survives.
+  const scale = MAX_CLIP_S / total;
+  return cleaned.map((value) => roundMs(value * scale));
+}
+
+/**
+ * Build the slot schedule for a record: length, slot count, transitions.
+ *
+ * Without `slotDurations` the runtime is tiled evenly, which is all a catalog row
+ * can support. With it, the schedule follows the given per-slot seconds — that is
+ * how a hand-set (or scraped) pacing from the real template is applied.
+ */
 export function planOf(
   id: PresetId,
-  input: { slotCount: number | null; durationS: number | null },
+  input: {
+    slotCount: number | null;
+    durationS: number | null;
+    slotDurations?: number[] | null;
+  },
 ): Plan {
   const def = presetById(id);
-  const rawCount = Math.floor(input.slotCount ?? 3);
-  const slotCount = Math.min(24, Math.max(1, Number.isFinite(rawCount) ? rawCount : 3));
-  const rawLength = input.durationS ?? slotCount * 1.5;
-  const durationS = Math.min(60, Math.max(1.5, rawLength));
+  const custom = sanitizeSlotDurations(input.slotDurations ?? null);
+  const rawCount = Math.floor(input.slotCount ?? custom?.length ?? 3);
+  const askedCount = Math.min(MAX_PLAN_SLOTS, Math.max(1, Number.isFinite(rawCount) ? rawCount : 3));
+  const slotCount = custom ? custom.length : askedCount;
+  const customTotal = custom ? custom.reduce((sum, value) => sum + value, 0) : null;
+  const rawLength = customTotal ?? input.durationS ?? slotCount * 1.5;
+  const durationS = customTotal
+    ? Math.min(MAX_CLIP_S, Math.max(MIN_SLOT_S, customTotal))
+    : Math.min(MAX_CLIP_S, Math.max(1.5, rawLength));
+  // Custom lengths keep their proportions even after the clip is clamped.
+  const scale = customTotal ? durationS / customTotal : 1;
+  const slotDurations = custom
+    ? custom.map((value) => roundMs(value * scale))
+    : Array.from({ length: slotCount }, () => roundMs(durationS / slotCount));
   const slotDuration = durationS / slotCount;
 
   const segments: Segment[] = [];
+  let cursor = 0;
   for (let index = 0; index < slotCount; index += 1) {
-    const start = index * slotDuration;
-    const end = index === slotCount - 1 ? durationS : (index + 1) * slotDuration;
+    const start = cursor;
+    const length = slotDurations[index] ?? slotDuration;
+    cursor = index === slotCount - 1 ? durationS : Math.min(durationS, start + length);
+    const end = cursor;
     const kind = def.transitions[index % def.transitions.length] ?? "cut";
     const transitionIn: Transition | null =
       index === 0 || slotCount === 1
         ? null
         : {
             kind,
-            durationS: Math.min(def.maxTransitionS, slotDuration * def.transitionShare),
+            durationS: Math.min(def.maxTransitionS, length * def.transitionShare),
             easing: def.easing,
           };
     segments.push({ index, start, end, transitionIn });
@@ -218,6 +277,8 @@ export function planOf(
     slotDuration,
     slotCount,
     segments,
+    custom: custom !== null,
+    slotDurations,
   };
 }
 
@@ -335,6 +396,8 @@ export interface FrameEnv {
   chrome?: boolean;
   /** Optional per-slot zoom/pan. Pan is clamped so a photo always covers. */
   transforms?: Array<SlotTransform | null | undefined> | null;
+  /** Optional per-slot seconds; omitted means "tile the runtime evenly". */
+  slotDurations?: number[] | null;
 }
 
 interface Pose {
@@ -374,7 +437,11 @@ export function frameAt(env: FrameEnv, time: number): Frame {
   const W = Math.max(2, Math.round(env.width));
   const H = Math.max(2, Math.round(env.height));
   const def = presetById(env.presetId);
-  const plan = planOf(env.presetId, { slotCount: env.slotCount, durationS: env.durationS });
+  const plan = planOf(env.presetId, {
+    slotCount: env.slotCount,
+    durationS: env.durationS,
+    slotDurations: env.slotDurations,
+  });
   const loc = locate(plan, time);
   const seed = hashSeed(env.seed ?? env.presetId);
   const count = plan.slotCount;

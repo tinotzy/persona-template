@@ -16,6 +16,11 @@ const {
   presetById,
   hashSeed,
   describePlan,
+  sanitizeSlotDurations,
+  MIN_SLOT_S,
+  MAX_SLOT_S,
+  MAX_CLIP_S,
+  MAX_PLAN_SLOTS,
 } = engine;
 
 let checks = 0;
@@ -313,6 +318,108 @@ ok("crop/zoom transforms keep the frame covered", () => {
       }
     }
   }
+});
+
+ok("custom pacing follows per-slot seconds exactly", () => {
+  const plan = planOf("slab-cut", {
+    slotCount: 3,
+    durationS: 9,
+    slotDurations: [1, 5, 3],
+  });
+  assert.equal(plan.custom, true);
+  assert.deepEqual(plan.slotDurations, [1, 5, 3]);
+  assert.equal(plan.durationS, 9);
+  assert.equal(plan.slotCount, 3);
+  assert.deepEqual(
+    plan.segments.map((segment) => [segment.start, segment.end]),
+    [
+      [0, 1],
+      [1, 6],
+      [6, 9],
+    ],
+  );
+  // No gaps, no overlaps, and the last segment lands on the clip end.
+  for (let index = 1; index < plan.segments.length; index += 1) {
+    assert.equal(plan.segments[index].start, plan.segments[index - 1].end);
+  }
+  assert.equal(plan.segments.at(-1).end, plan.durationS);
+
+  // locate() must not fall back to even tiling.
+  assert.equal(locate(plan, 0.5).index, 0);
+  assert.equal(locate(plan, 1.2).index, 1);
+  assert.equal(locate(plan, 5.9).index, 1);
+  assert.equal(locate(plan, 6.1).index, 2);
+  assert.equal(locate(plan, 8.9).index, 2);
+});
+
+ok("pacing input is clamped, scaled and validated", () => {
+  // Out-of-range values are clamped per slot.
+  const clamped = planOf("slab-cut", {
+    slotCount: 2,
+    durationS: 4,
+    slotDurations: [0.01, 99],
+  });
+  assert.equal(clamped.slotDurations[0], MIN_SLOT_S);
+  assert.equal(clamped.slotDurations[1], MAX_SLOT_S);
+  assert.ok(Math.abs(clamped.durationS - (MIN_SLOT_S + MAX_SLOT_S)) < 1e-9);
+
+  // Proportions survive the cap.
+  const scaled = planOf("slab-cut", { slotCount: 3, durationS: 90, slotDurations: [30, 30, 30] });
+  assert.equal(scaled.durationS, MAX_CLIP_S);
+  for (const value of scaled.slotDurations) assert.ok(Math.abs(value - MAX_CLIP_S / 3) < 0.002);
+
+  // Anything unusable falls back to even tiling instead of a broken schedule.
+  for (const bad of [[], null, undefined, [1, Number.NaN, 2], [1, -2], [1, 0]]) {
+    const plan = planOf("slab-cut", { slotCount: 3, durationS: 9, slotDurations: bad });
+    assert.equal(plan.custom, false, `expected even tiling for ${JSON.stringify(bad)}`);
+    assert.equal(plan.slotDurations.length, 3);
+    for (const value of plan.slotDurations) assert.ok(Math.abs(value - 3) < 0.002);
+  }
+  assert.equal(sanitizeSlotDurations(Array.from({ length: MAX_PLAN_SLOTS + 1 }, () => 1)), null);
+
+  // A pacing list decides the slot count, not the catalog's stale value.
+  const longer = planOf("slab-cut", {
+    slotCount: 2,
+    durationS: 4,
+    slotDurations: [1, 1, 1, 1],
+  });
+  assert.equal(longer.slotCount, 4);
+  assert.equal(longer.durationS, 4);
+
+  // Transitions scale with the slot they enter, so a short slot does not get a long blend.
+  const uneven = planOf("whip-reel", { slotCount: 2, durationS: 4, slotDurations: [3.5, 0.5] });
+  const first = uneven.segments[0].transitionIn;
+  const second = uneven.segments[1].transitionIn;
+  assert.equal(first, null, "the opening segment has no entry transition");
+  assert.ok(second, "the second segment must enter with a transition");
+  assert.ok(Math.abs(second.durationS - 0.5 * 0.3) < 1e-9, "0.5s slot gets a 0.15s blend");
+
+  // The same slot at even pacing would get the preset's much longer blend.
+  const evenSlice = planOf("whip-reel", { slotCount: 2, durationS: 4 });
+  assert.ok(evenSlice.segments[1].transitionIn.durationS > second.durationS);
+});
+
+ok("frames follow the custom schedule, not even tiling", () => {
+  const env = {
+    ...baseEnv,
+    durationS: 9,
+    slotDurations: [1, 5, 3],
+  };
+  // Even tiling would put all three of these inside slot 0 (0–3s).
+  assert.equal(frameAt(env, 0.5).meta.index, 0);
+  assert.equal(frameAt(env, 1.5).meta.index, 1);
+  assert.equal(frameAt(env, 4.0).meta.index, 1);
+  assert.equal(frameAt(env, 7.0).meta.index, 2);
+
+  // The opening image op must belong to that slot, not to slot 0 every time.
+  const late = frameAt(env, 7.0);
+  assert.equal(late.meta.durationS, 9);
+  assert.ok(late.ops.some((op) => op.kind === "image" && op.slot === 2));
+
+  // Without the field the schedule stays even and the frames stay reproducible.
+  const even = frameAt({ ...baseEnv, durationS: 9 }, 1.5);
+  assert.equal(even.meta.index, 0);
+  assert.deepEqual(frameAt({ ...baseEnv, durationS: 9 }, 1.5), even);
 });
 
 console.log(`\n${checks} groups passed`);

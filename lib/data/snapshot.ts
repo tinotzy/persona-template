@@ -1,6 +1,7 @@
 import "server-only";
 
 import editorialJson from "@/data/editorial.json";
+import editorJson from "@/data/source/editor.json";
 import detailsJson from "@/data/source/details.json";
 import metaJson from "@/data/source/meta.json";
 import templatesJson from "@/data/source/templates.json";
@@ -43,6 +44,18 @@ export interface EditorialConfig {
 export const bundledTemplates = templatesJson as RawRecord[];
 export const bundledDetails = detailsJson as Record<string, RawRecord>;
 export const snapshotMeta = metaJson as SnapshotMeta;
+
+/**
+ * What our own scrape could prove about each project's slot timing, keyed by
+ * template id. Written by `scripts/import-templary.mjs`; an empty object means
+ * the bundled snapshot predates the proof step, and the workbench then falls
+ * back to tiling the runtime evenly.
+ */
+export const bundledEditorProofs = editorJson as Record<string, unknown>;
+
+export function snapshotProofCount(): number {
+  return Object.keys(bundledEditorProofs).length;
+}
 
 export const editorial: EditorialConfig = {
   updatedAt: editorialJson.updatedAt,

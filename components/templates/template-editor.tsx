@@ -150,6 +150,12 @@ export function TemplateEditor({
   const [timingState, setTimingState] = useState<
     "idle" | "loading" | "source" | "none"
   >(sourceTiming ? "idle" : "none");
+  /**
+   * Which source the schedule came from: our own scrape's proof first, the page
+   * second. Kept apart so the provenance line never claims the page published
+   * something only the scrape could read.
+   */
+  const [timingOrigin, setTimingOrigin] = useState<"scrape" | "page" | null>(null);
   const pacingTouchedRef = useRef(false);
   const [transforms, setTransforms] = useState<Array<SlotTransform | null>>([]);
   const [timeS, setTimeS] = useState(0);
@@ -611,16 +617,23 @@ export function TemplateEditor({
       .then(async (response) => (response.ok ? ((await response.json()) as unknown) : null))
       .then((payload) => {
         if (!alive) return;
-        const durations = (payload as { timing?: { durations?: unknown } } | null)?.timing
-          ?.durations;
+        const timing = (payload as {
+          timing?: { durations?: unknown };
+          source?: unknown;
+        } | null)?.timing;
+        const durations = timing?.durations;
+        const origin =
+          (payload as { source?: unknown } | null)?.source === "scrape" ? "scrape" : "page";
         const usable =
           Array.isArray(durations) && durations.length >= 2 && durations.length === total;
-        // A schedule read from the page never overwrites one the visitor typed.
+        // A schedule we did not type never overwrites one the visitor typed.
         if (usable && !pacingTouchedRef.current) {
           setPacing(durations as number[]);
+          setTimingOrigin(origin);
           setTimingState("source");
           return;
         }
+        setTimingOrigin(null);
         setTimingState("none");
       })
       .catch(() => {
@@ -1042,7 +1055,9 @@ export function TemplateEditor({
             </div>
             <p className="mt-1 text-[10.5px] leading-relaxed text-ink-mute">
               {timingState === "source"
-                ? "Angka ini dibaca dari struktur di halaman sumbernya — irama aslinya, bukan bagi rata. Boleh diubah."
+                ? timingOrigin === "scrape"
+                  ? "Angka ini datang dari hasil scrape struktur project template ini — irama aslinya, bukan bagi rata. Boleh diubah."
+                  : "Angka ini dibaca dari struktur di halaman sumbernya — irama aslinya, bukan bagi rata. Boleh diubah."
                 : timingState === "loading" || timingState === "idle"
                   ? "Lagi cek apakah halaman sumbernya menerbitkan timing per slot…"
                   : "Halaman sumbernya nggak menerbitkan timing per slot, jadi angka ini bagi rata. Samakan dengan irama preview di bawah canvas kalau mau lebih mirip."}

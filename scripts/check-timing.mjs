@@ -14,6 +14,11 @@
 import assert from "node:assert/strict";
 
 import {
+  findProofTiming,
+  proofSlots,
+  timingsFromProof,
+} from "../lib/data/editor-proofs.ts";
+import {
   collectTimedElements,
   extractJsonBlobs,
   findSlotTimings,
@@ -203,6 +208,114 @@ const structure = {
   assert.equal(findSlotTimings(`<script type="application/json">${deep}</script>`, { slots: 3, durationS: 6 }), null);
   assert.ok(Date.now() - started < 500, "the walk must be bounded");
   ok("a silent, broken or hostile page returns null instead of inventing timing");
+}
+
+/* ------------------------------------------- timing from our own scrape ---- */
+
+{
+  // Exactly what scripts/import-templary.mjs writes into editor.json.
+  const proof = {
+    id: "9124",
+    replaceableSlots: [
+      { index: 0, startTime: 0, endTime: 4.4, duration: 4.4 },
+      { index: 1, startTime: 4.4, endTime: 8.1, duration: 3.7 },
+      { index: 2, startTime: 8.1, endTime: 13.2, duration: 5.1 },
+    ],
+  };
+
+  const timing = timingsFromProof(proof, { slots: 3, durationS: 13.2 });
+  assert.ok(timing, "a complete proof must produce a schedule");
+  assert.deepEqual(timing.durations, [4.4, 3.7, 5.1]);
+  assert.equal(timing.bucket, "hasil scrape · replaceableSlots");
+  assert.equal(timing.endS, 13.2);
+
+  // Out-of-order rows are sorted, not trusted as written.
+  const shuffled = {
+    replaceableSlots: [proof.replaceableSlots[2], proof.replaceableSlots[0], proof.replaceableSlots[1]],
+  };
+  assert.deepEqual(timingsFromProof(shuffled, { slots: 3, durationS: 13.2 })?.durations, [
+    4.4, 3.7, 5.1,
+  ]);
+
+  // The same range under two keys must not double-count as an extra slot.
+  const doubled = {
+    replaceableSlots: [...proof.replaceableSlots, { ...proof.replaceableSlots[1] }],
+  };
+  assert.deepEqual(timingsFromProof(doubled, { slots: 3, durationS: 13.2 })?.durations, [
+    4.4, 3.7, 5.1,
+  ]);
+
+  ok("a scrape proof becomes a per-slot schedule, sorted and de-duplicated");
+}
+
+{
+  const proof = {
+    replaceableSlots: [
+      { index: 0, startTime: 0, endTime: 4 },
+      { index: 1, startTime: 4, endTime: 8 },
+      { index: 2, startTime: 8, endTime: 13 },
+    ],
+  };
+
+  // Slot count must match the catalog row, exactly like the page reader.
+  assert.equal(timingsFromProof(proof, { slots: 4, durationS: 13 }), null, "too few slots");
+  assert.equal(timingsFromProof(proof, { slots: 2, durationS: 13 }), null, "too many slots");
+  assert.equal(timingsFromProof(proof, { slots: null, durationS: 13 }), null, "no slot count");
+  assert.equal(timingsFromProof(proof, { slots: 1, durationS: 13 }), null, "single slot");
+
+  // Boundaries outside the published runtime are not evidence.
+  assert.equal(timingsFromProof(proof, { slots: 3, durationS: 9 }), null, "past the runtime");
+
+  // Overlaps would show two photos at once.
+  const overlapping = {
+    replaceableSlots: [
+      { index: 0, startTime: 0, endTime: 5 },
+      { index: 1, startTime: 4, endTime: 8 },
+      { index: 2, startTime: 8, endTime: 13 },
+    ],
+  };
+  assert.equal(timingsFromProof(overlapping, { slots: 3, durationS: 13 }), null);
+
+  // Zero-length and half-written rows are dropped, which then fails the count.
+  const broken = {
+    replaceableSlots: [
+      { index: 0, startTime: 0, endTime: 0 },
+      { index: 1, startTime: 4, endTime: 8 },
+      { index: 2, startTime: null, endTime: 13 },
+    ],
+  };
+  assert.equal(timingsFromProof(broken, { slots: 3, durationS: 13 }), null);
+
+  // Junk of every shape returns null instead of throwing at build time.
+  for (const junk of [null, undefined, {}, [], "proof", 42, { replaceableSlots: "nope" }]) {
+    assert.equal(timingsFromProof(junk, { slots: 3, durationS: 13 }), null);
+    assert.deepEqual(proofSlots(junk), []);
+  }
+
+  ok("a proof that contradicts the catalog row is rejected, not rounded off");
+}
+
+{
+  const proofs = {
+    9124: {
+      replaceableSlots: [
+        { index: 0, startTime: 0, endTime: 6.6 },
+        { index: 1, startTime: 6.6, endTime: 13.2 },
+      ],
+    },
+  };
+  const options = { slots: 2, durationS: 13.2 };
+
+  assert.deepEqual(findProofTiming(proofs, "9124", options)?.durations, [6.6, 6.6]);
+  // Numeric ids from the URL resolve against string keys.
+  assert.deepEqual(findProofTiming(proofs, 9124, options)?.durations, [6.6, 6.6]);
+  // Unknown ids, empty and missing maps answer null rather than throwing.
+  assert.equal(findProofTiming(proofs, "166", options), null);
+  assert.equal(findProofTiming({}, "9124", options), null);
+  assert.equal(findProofTiming(null, "9124", options), null);
+  assert.equal(findProofTiming(undefined, "9124", options), null);
+
+  ok("a proof is looked up by id and missing entries answer null");
 }
 
 console.error(`\n${passed} groups passed`);

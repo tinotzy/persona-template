@@ -591,7 +591,7 @@ export function TemplateEditor({
         }}
       />
 
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b-[3px] border-ink bg-yellow px-3 py-2">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line bg-paper-dim px-3 py-2">
         <div className="flex flex-wrap items-center gap-2">
           <span className="font-mono text-[10px] font-bold uppercase tracking-[0.2em]">
             Workbench foto
@@ -603,7 +603,7 @@ export function TemplateEditor({
           <span className="tag bg-paper">{presetById(presetId).name}</span>
         </div>
         <span className="text-[10.5px] text-ink-mute">
-          on-device · nggak ada yang diunggah
+          di perangkatmu · nggak ada yang diunggah
         </span>
       </div>
 

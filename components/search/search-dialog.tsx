@@ -205,7 +205,7 @@ export function SearchDialog({ open, onClose }: SearchDialogProps) {
                 Coba
               </p>
               <div className="mt-3 flex flex-wrap gap-2">
-                {["JJ", "9:16", "1:1", "Alight", "photo"].map((suggestion) => (
+                {["JJ", "9:16", "1:1", "Alight", "foto"].map((suggestion) => (
                   <button
                     key={suggestion}
                     type="button"
@@ -264,13 +264,13 @@ export function SearchDialog({ open, onClose }: SearchDialogProps) {
           ) : null}
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t-[3px] border-ink bg-ink px-4 py-3 font-mono text-[10px] uppercase tracking-[0.16em] text-paper/70">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line bg-paper-dim px-4 py-3 font-mono text-[10px] uppercase tracking-[0.16em] text-ink-mute">
           <span className="flex items-center gap-4">
             <span className="flex items-center gap-1.5">
-              <CornerDownLeft className="h-3.5 w-3.5" /> open
+              <CornerDownLeft className="h-3.5 w-3.5" /> buka
             </span>
-            <span className="hidden sm:inline">↑ ↓ navigate</span>
-            <span className="hidden sm:inline">esc close</span>
+            <span className="hidden sm:inline">↑ ↓ navigasi</span>
+            <span className="hidden sm:inline">esc tutup</span>
           </span>
           {query.trim() ? (
             <button

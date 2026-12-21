@@ -3,7 +3,7 @@ import { cn } from "@/lib/cn";
 export function SkeletonCard({ className }: { className?: string }) {
   return (
     <div className={cn("rounded-xl border border-line bg-paper", className)}>
-      <div className="skeleton aspect-[4/3] w-full border-0 border-b-[3px]" />
+      <div className="skeleton aspect-[4/3] w-full border-0 border-b" />
       <div className="space-y-3 p-4">
         <div className="skeleton h-4 w-4/5" />
         <div className="skeleton h-3 w-2/5" />

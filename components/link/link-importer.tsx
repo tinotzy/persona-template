@@ -109,7 +109,7 @@ export function LinkImporter() {
 
         <div className="grid gap-2 p-3 sm:grid-cols-[1fr_auto]">
           <label className="block">
-            <span className="sr-only">Template or video link</span>
+            <span className="sr-only">Link template atau video</span>
             <input
               type="url"
               value={url}
@@ -158,11 +158,11 @@ export function LinkImporter() {
         <div className="rounded-xl border border-line bg-paper shadow-card">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line bg-accent/5 px-3.5 py-2.5">
             <span className="text-[12px] font-semibold">
-              Draft record
+              Draft dari link
             </span>
             <div className="flex flex-wrap items-center gap-1.5">
               <span className="tag bg-paper">{draft.appLabel}</span>
-              <span className="tag bg-ink text-paper">{draft.sourceHost || "unknown host"}</span>
+              <span className="tag bg-ink text-paper">{draft.sourceHost || "host nggak dikenal"}</span>
               {via ? <span className="tag bg-paper">via {via}</span> : null}
             </div>
           </div>
@@ -171,11 +171,11 @@ export function LinkImporter() {
             <div className="aspect-[4/5] w-full overflow-hidden rounded-xl border border-line">
               <CoverImage
                 src={draft.coverUrl}
-                alt={draft.title ?? "Link draft cover"}
+                alt={draft.title ?? "Sampul draft link"}
                 appLabel={draft.appLabel}
                 ratio={draft.ratio}
                 posterId={draftId}
-                title={draft.title ?? "Untitled link draft"}
+                title={draft.title ?? "Draft link tanpa judul"}
                 slots={slots}
                 durationS={durationSafe}
                 sizes="160px"
@@ -239,7 +239,7 @@ export function LinkImporter() {
                     max={60}
                     step={0.5}
                     value={duration}
-                    placeholder="auto"
+                    placeholder="otomatis"
                     onChange={(event) => {
                       setDuration(event.target.value);
                       setReady(false);
@@ -337,7 +337,7 @@ export function LinkImporter() {
       {draft && ready ? (
         <section id="workbench" className="scroll-mt-24">
           <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-            <h2 className="font-display text-lg">Workbench for this draft</h2>
+            <h2 className="font-display text-lg">Workbench buat draft ini</h2>
             <p className="font-mono text-[9px] uppercase tracking-[0.12em] text-ink/60">
               not saved to the catalog · {slots} slots · {ratio}
             </p>

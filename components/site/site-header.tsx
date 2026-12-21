@@ -96,7 +96,7 @@ export function SiteHeader({ recordCount }: { recordCount: number }) {
               aria-label="Buka pencarian"
             >
               <Search className="h-4 w-4" strokeWidth={2.6} />
-              <span className="font-mono text-[10px] uppercase tracking-[0.18em]">Search</span>
+              <span className="font-mono text-[10px] uppercase tracking-[0.18em]">Cari</span>
               <kbd className="border border-ink bg-paper-dim px-1 font-mono text-[10px] leading-4">
                 /
               </kbd>

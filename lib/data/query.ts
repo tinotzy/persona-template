@@ -12,11 +12,11 @@ export const DEFAULT_LIMIT = 24;
 export const MAX_LIMIT = 60;
 
 export const SORT_OPTIONS: { value: SortKey; label: string }[] = [
-  { value: "source", label: "Source order" },
-  { value: "title", label: "Title A–Z" },
-  { value: "duration-asc", label: "Duration: short first" },
-  { value: "duration-desc", label: "Duration: long first" },
-  { value: "slots-desc", label: "Most photo slots" },
+  { value: "source", label: "Urutan sumber" },
+  { value: "title", label: "Judul A–Z" },
+  { value: "duration-asc", label: "Durasi: pendek dulu" },
+  { value: "duration-desc", label: "Durasi: panjang dulu" },
+  { value: "slots-desc", label: "Slot foto terbanyak" },
 ];
 
 interface Bucket {

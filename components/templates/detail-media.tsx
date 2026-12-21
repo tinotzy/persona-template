@@ -57,7 +57,7 @@ export function DetailMedia({
               mode === "cover" ? "bg-ink text-paper" : "bg-paper hover:bg-yellow",
             )}
           >
-            Cover
+            Sampul
           </button>
           <button
             type="button"
@@ -74,7 +74,7 @@ export function DetailMedia({
             Preview
           </button>
         </div>
-        <span className="tag bg-yellow">{ratio ?? "ratio n/a"}</span>
+        <span className="tag bg-yellow">{ratio ?? "rasio n/a"}</span>
       </div>
 
       <div className="relative bg-ink">
@@ -87,7 +87,7 @@ export function DetailMedia({
               "group relative block w-full",
               previewUrl ? "cursor-pointer" : "cursor-default",
             )}
-            aria-label={previewUrl ? `Play preview of ${title}` : `${title} cover`}
+            aria-label={previewUrl ? `Putar preview ${title}` : `Sampul ${title}`}
           >
             <div className="relative aspect-[4/5] max-h-[70vh] w-full overflow-hidden sm:aspect-[3/4]">
               <CoverImage
@@ -142,7 +142,7 @@ export function DetailMedia({
               }}
               className="mx-auto max-h-[70vh] w-full bg-ink object-contain"
             >
-              Your browser cannot play this MP4 preview.
+              Browser kamu nggak bisa memutar preview MP4 ini.
             </video>
             {!failed ? (
               <div className="absolute inset-x-3 bottom-3 flex items-center justify-between gap-2">
@@ -157,7 +157,7 @@ export function DetailMedia({
                   ) : (
                     <Volume2 className="h-3.5 w-3.5" strokeWidth={2.4} />
                   )}
-                  {muted ? "Muted" : "Sound on"}
+                  {muted ? "Bisu" : "Suara aktif"}
                 </button>
                 <span className="rounded-full bg-ink/70 px-3 py-1.5 text-[11px] font-medium text-paper backdrop-blur">
                   Preview sumber, diputar berulang
@@ -168,7 +168,7 @@ export function DetailMedia({
               <div className="absolute inset-0 grid place-items-center bg-ink/85 px-6 text-center">
                 <div>
                   <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-paper/80">
-                    The preview stream did not load.
+                    Preview-nya gagal dimuat.
                   </p>
                   <div className="mt-4 flex flex-wrap justify-center gap-2">
                     <button
@@ -177,7 +177,7 @@ export function DetailMedia({
                       className="btn btn-accent h-10 px-3"
                     >
                       <RotateCcw className="h-3.5 w-3.5" strokeWidth={3} />
-                      Retry
+                      Coba lagi
                     </button>
                     <a
                       href={pageUrl}
@@ -185,7 +185,7 @@ export function DetailMedia({
                       rel="noreferrer noopener"
                       className="btn btn-paper h-10 px-3"
                     >
-                      Open source
+                      Buka sumber
                     </a>
                   </div>
                 </div>
@@ -195,9 +195,9 @@ export function DetailMedia({
         ) : null}
 
         {mode === "cover" && !previewUrl ? (
-          <div className="border-t border-line bg-ink px-4 py-3">
-            <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-paper/70">
-              No MP4 preview was published for this template.
+          <div className="border-t border-line bg-paper-dim px-4 py-3">
+            <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-ink-mute">
+              Sumbernya nggak menerbitkan preview MP4 buat template ini.
             </p>
           </div>
         ) : null}

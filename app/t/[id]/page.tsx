@@ -348,7 +348,7 @@ export default async function TemplateDetailPage({ params }: PageProps) {
                   <Play className="h-3.5 w-3.5" strokeWidth={3} />
                   Preview
                 </a>
-                <CopyLink url={absoluteUrl(`/t/${template.id}`)} label="Copy link" />
+                <CopyLink url={absoluteUrl(`/t/${template.id}`)} label="Salin tautan template" />
               </div>
               <a href="#workbench" className="btn mt-2 w-full">
                 <Images className="h-3.5 w-3.5" strokeWidth={2.4} />

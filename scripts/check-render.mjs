@@ -6,6 +6,17 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
+import {
+  BITS_PER_PIXEL,
+  HEAVY_EXPORT_BYTES,
+  bitrateFor,
+  describeExportBudget,
+  estimateExportBytes,
+  formatBytes,
+  isHeavyExport,
+  megabitsPerSecond,
+} from "../lib/editor/export-budget.ts";
+
 const engine = await import("../lib/render/engine.ts");
 const {
   PRESETS,
@@ -452,6 +463,52 @@ ok("the slot ceiling is shared, so wide templates keep every slot", () => {
   const source = readFileSync(new URL("../components/templates/template-editor.tsx", import.meta.url), "utf8");
   assert.ok(!/const MAX_SLOTS = \d+/.test(source), "the workbench must not define its own slot cap");
   assert.ok(source.includes("MAX_PLAN_SLOTS"), "the workbench uses the engine ceiling");
+});
+
+ok("the export budget matches what the recorder actually asks for", () => {
+
+  // The recorder used to inline this expression; it now calls bitrateFor, so the
+  // number shown to the visitor and the number requested from MediaRecorder agree.
+  assert.equal(bitrateFor({ width: 1080, height: 1920, fps: 30 }), Math.round(1080 * 1920 * 30 * BITS_PER_PIXEL));
+  assert.equal(bitrateFor({ width: 720, height: 1280, fps: 60 }), Math.round(720 * 1280 * 60 * BITS_PER_PIXEL));
+
+  // 1080×1920 at 30 fps ≈ 5.6 Mbps, so a 42 s clip lands near 29 MB.
+  const spec = { width: 1080, height: 1920, fps: 30 };
+  assert.equal(megabitsPerSecond(spec), 5.6);
+  const bytes = estimateExportBytes(spec, 42);
+  assert.equal(bytes, Math.round((bitrateFor(spec) / 8) * 42));
+  assert.ok(Math.abs(bytes / 1_000_000 - 29.4) < 0.2, `expected ≈29 MB, got ${bytes / 1_000_000}`);
+  assert.equal(formatBytes(bytes), "29 MB");
+
+  // Doubling the frame rate doubles the bill; halving it halves it.
+  assert.equal(estimateExportBytes({ ...spec, fps: 60 }, 42), estimateExportBytes(spec, 42) * 2);
+
+  // Degenerate input never becomes a negative or Infinite promise.
+  for (const seconds of [0, -5, Number.NaN, Number.POSITIVE_INFINITY]) {
+    assert.equal(estimateExportBytes(spec, seconds), 0, `seconds ${seconds}`);
+  }
+  assert.equal(bitrateFor({ width: Number.NaN, height: 1920, fps: 30 }), 0);
+
+  // A phone-hostile export is flagged, a normal one is not.
+  assert.equal(isHeavyExport(spec, 42), false);
+  assert.equal(isHeavyExport({ ...spec, fps: 60 }, 120), true);
+  assert.ok(estimateExportBytes({ ...spec, fps: 60 }, 120) > HEAVY_EXPORT_BYTES);
+});
+
+ok("the export figure reads like a size, not a raw byte count", () => {
+
+  assert.equal(formatBytes(0), "—");
+  assert.equal(formatBytes(-1), "—");
+  assert.equal(formatBytes(820), "820 B");
+  assert.equal(formatBytes(35_100_000), "35 MB");
+  assert.equal(formatBytes(3_400_000), "3.4 MB");
+  assert.equal(formatBytes(1_200_000_000), "1.2 GB");
+
+  // With no photos there is nothing to estimate, and the line says so instead of
+  // printing "0 MB".
+  assert.equal(describeExportBudget({ width: 1080, height: 1920, fps: 30 }, 0), "Pilih foto dulu buat lihat perkiraan ukuran file.");
+  const line = describeExportBudget({ width: 1080, height: 1920, fps: 30 }, 42);
+  assert.match(line, /^≈ 29 MB · 5\.6 Mbps · 1080×1920$/);
 });
 
 console.log(`\n${checks} groups passed`);

@@ -71,6 +71,11 @@ effect:
   second — adopts the schedule when it arrives, and prints which of the three happened ("datang
   dari hasil scrape struktur project template ini", "dibaca dari struktur halaman sumbernya", or
   "nggak menerbitkan timing per slot"). A schedule the visitor typed is never overwritten.
+- **Export budget before recording** — `lib/editor/export-budget.ts` turns the output size and
+  frame rate into the same bitrate the recorder asks for (`width × height × fps × 0.09`), so the
+  workbench prints "≈ 29 MB · 5.6 Mbps · 1080×1920" *before* the visitor commits, and warns when an
+  export is heavy for a phone (`HEAVY_EXPORT_BYTES`). The estimate and `MediaRecorder` read one
+  function, so the number shown is the number requested — never a guess dressed as a promise.
 - **Settings that travel in the link** — `lib/editor/share-state.ts` encodes the typed pacing,
   preset, fill/fit, resolution, fps and per-slot framing into the URL hash
   (`#v1;p=3.2,3.4;e=whip-reel;…`), so a reload or a pasted link restores the recipe. Photos never
@@ -414,6 +419,7 @@ lib/render/                  own render engine (engine.ts) + canvas painter (pai
 lib/link/parse.ts            pure link parsing + SSRF guard for "build from a link"
 lib/editor/timeline.ts       aspect ratio, canvas size, clip length helpers
 lib/editor/share-state.ts    workbench settings encoded into the URL hash
+lib/editor/export-budget.ts   bitrate, size estimate and the line shown before recording
 lib/cover-poster.ts          deterministic fallback cover posters
 data/                        bundled snapshot + editorial selection
 scripts/                     fetch-catalog.mjs, import-scrape.mjs, import-templary.mjs,
@@ -452,12 +458,13 @@ Executed in this workspace:
   source detection, meta/entity parsing, ISO durations, ratio mapping, CapCut and Alight
   drafts, oEmbed drafts with caption template links, title de-branding + app inference,
   metadata-free pages),
-  `npm run check:render` (15 groups — schedule
+  `npm run check:render` (17 groups — schedule
   tiling, easing, preset determinism, frame stability, op bounds and canvas coverage, each
   transition kind, empty slots, clamping, edge-case records, chrome/seed variation,
   per-slot framing staying covered at any zoom/pan, custom pacing following its seconds exactly,
-  pacing input clamping/scaling/validation, frames honouring the custom schedule, and the shared
-  30-slot ceiling keeping every slot of a 15- or 27-slot template reachable).
+  pacing input clamping/scaling/validation, frames honouring the custom schedule, the shared
+  30-slot ceiling keeping every slot of a 15- or 27-slot template reachable, and the export budget
+  matching the recorder's bitrate while the size figure reads like a size).
 - Routes render `200`: `/`, `/explore`, `/capcut`, `/alight-motion`, `/search?q=…`, `/t/166`,
   `/t/1517` (relation-only record), `/sitemap.xml`, `/robots.txt`, `/opengraph-image`.
 - Snapshot mode: `/api/templates` returns 83 records with facets; `?q=jj` → 14 matches;

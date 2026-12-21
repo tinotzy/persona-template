@@ -29,7 +29,7 @@ export function FeaturedCard({ template, className, priority = true }: FeaturedC
         <div className="relative flex-1 overflow-hidden border-b border-line bg-paper-dim">
           <CoverImage
             src={template.coverUrl}
-            alt={`${template.title} cover`}
+            alt={`sampul ${template.title}`}
             appLabel={template.appLabel}
             ratio={template.ratio}
             posterId={template.id}

@@ -63,7 +63,7 @@ export function TemplateCard({ template, priority = false, className }: Template
         <div className="relative aspect-[4/5] overflow-hidden bg-paper-dim">
           <CoverImage
             src={template.coverUrl}
-            alt={`${template.title} cover`}
+            alt={`sampul ${template.title}`}
             appLabel={template.appLabel}
             ratio={template.ratio}
             posterId={template.id}

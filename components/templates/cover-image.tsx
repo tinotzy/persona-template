@@ -87,12 +87,12 @@ export function CoverImage({
           onError={() => setFailed(true)}
         />
       ) : poster ? (
-        <span className="sr-only">{alt} — generated cover</span>
+        <span className="sr-only">{alt} — sampul dibuat sendiri</span>
       ) : (
         <div
           className="relative flex h-full w-full items-center justify-center overflow-hidden bg-paper-dim"
           role="img"
-          aria-label={`${alt} — cover unavailable`}
+          aria-label={`${alt} — sampul nggak tersedia`}
         >
           <div className="absolute inset-0 grid-dots opacity-25" aria-hidden="true" />
           <div className="relative z-10 flex flex-col items-center gap-1 px-3 text-center">
@@ -100,7 +100,7 @@ export function CoverImage({
               {appLabel ?? "Template"}
             </span>
             <span className="font-mono text-[9px] uppercase tracking-[0.18em] text-ink-mute">
-              cover unavailable
+              sampul nggak tersedia
             </span>
             {ratio ? <span className="font-display text-lg leading-none">{ratio}</span> : null}
           </div>

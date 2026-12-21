@@ -63,7 +63,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
       title,
       description,
       url: `/t/${template.id}`,
-      images: [{ url: template.coverUrl, alt: `${template.title} cover` }],
+      images: [{ url: template.coverUrl, alt: `sampul ${template.title}` }],
     },
     twitter: {
       card: "summary_large_image",

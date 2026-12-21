@@ -26,7 +26,7 @@ export function FeaturedCard({ template, className, priority = true }: FeaturedC
       )}
     >
       <Link href={`/t/${template.id}`} className="flex h-full flex-col">
-        <div className="relative flex-1 overflow-hidden border-b-[3px] border-ink bg-paper-dim">
+        <div className="relative flex-1 overflow-hidden border-b border-line bg-paper-dim">
           <CoverImage
             src={template.coverUrl}
             alt={`${template.title} cover`}

@@ -284,7 +284,7 @@ export function CatalogBrowser({
               value={searchDraft}
               onChange={(event) => setSearchDraft(event.target.value)}
               placeholder="Cari judul, kreator, lagu, atau ID"
-              aria-label="Search templates"
+              aria-label="Cari template"
               className="field pl-10 pr-10"
             />
             {searchDraft ? (
@@ -354,7 +354,7 @@ export function CatalogBrowser({
         <div
           id="catalog-filters"
           className={cn(
-            "border-t-[3px] border-ink bg-paper-dim/60 px-3 py-3 sm:px-4",
+            "border-t border-line bg-paper-dim/60 px-3 py-3 sm:px-4",
             filtersOpen ? "block" : "hidden lg:block",
           )}
         >
@@ -463,7 +463,7 @@ export function CatalogBrowser({
                 >
                   {chip.label}
                   <X className="h-3 w-3" strokeWidth={3} />
-                  <span className="sr-only">Remove filter</span>
+                  <span className="sr-only">Hapus filter</span>
                 </button>
               ))}
               <button
@@ -472,7 +472,7 @@ export function CatalogBrowser({
                 className="ml-auto inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.14em] underline decoration-2 underline-offset-4 hover:text-coral-deep"
               >
                 <RotateCcw className="h-3 w-3" strokeWidth={3} />
-                Reset all
+                Reset semua
               </button>
             </div>
           ) : null}
@@ -486,13 +486,13 @@ export function CatalogBrowser({
           aria-live="polite"
         >
           {showSkeleton
-            ? "Filtering…"
+            ? "Menyaring…"
             : meta.total === 0
               ? "Nggak ada record yang cocok"
               : `Menampilkan ${rangeStart}–${rangeEnd} dari ${meta.total} record`}
         </p>
         <p className="font-mono text-[10px] uppercase tracking-[0.12em] text-ink-mute/80">
-          Sorted by {SORT_OPTIONS.find((option) => option.value === filters.sort)?.label.toLowerCase() ?? "source order"}
+          Urut: {SORT_OPTIONS.find((option) => option.value === filters.sort)?.label ?? "urutan sumber"}
         </p>
       </div>
 
@@ -508,7 +508,7 @@ export function CatalogBrowser({
           <div className="flex items-start gap-3">
             <AlertTriangle className="mt-0.5 h-6 w-6 shrink-0" strokeWidth={2.6} />
             <div>
-              <h3 className="font-display text-xl">The catalog didn’t load</h3>
+              <h3 className="font-display text-xl">Katalog gagal dimuat</h3>
               <p className="mt-2 max-w-prose text-sm text-ink-mute">
                 {errorMessage ?? "An unexpected error occurred."} The bundled index is
                 still available — try again, or browse from the home page.
@@ -537,7 +537,7 @@ export function CatalogBrowser({
           <div className="mt-6 flex flex-wrap gap-3">
             <button type="button" onClick={resetFilters} className="btn btn-accent">
               <RotateCcw className="h-4 w-4" strokeWidth={2.8} />
-              Reset filters
+              Reset filter
             </button>
             <button type="button" onClick={surpriseMe} className="btn btn-paper">
               <Shuffle className="h-4 w-4" strokeWidth={2.2} />
@@ -597,10 +597,10 @@ export function CatalogBrowser({
         </>
       )}
 
-      <p className="mt-6 border-t-[3px] border-ink pt-4 font-mono text-[10px] uppercase leading-relaxed tracking-[0.1em] text-ink-mute">
-        Sorting note: the upstream index publishes no publish dates and no view
-        counts, so “newest” and “most popular” sorting are deliberately absent.
-        Source order mirrors the upstream listing.
+      <p className="mt-6 border-t border-line pt-4 font-mono text-[10px] uppercase leading-relaxed tracking-[0.1em] text-ink-mute">
+        Catatan urutan: indeks sumber nggak menerbitkan tanggal publikasi maupun
+        jumlah tayangan, jadi urutan “terbaru” dan “terpopuler” memang sengaja
+        nggak ada. Urutan sumber mengikuti daftar aslinya.
       </p>
     </section>
   );

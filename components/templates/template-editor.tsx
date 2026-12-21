@@ -30,9 +30,13 @@ import {
   sizeForShortEdge,
 } from "@/lib/editor/timeline";
 import {
+  MAX_CLIP_S,
+  MAX_SLOT_S,
+  MIN_SLOT_S,
   PRESETS,
   describePlan,
   frameAt,
+  locate,
   planOf,
   presetById,
   presetFor,
@@ -119,7 +123,7 @@ export function TemplateEditor({
   const total = Math.max(1, Math.min(MAX_SLOTS, slotCount ?? MAX_SLOTS));
   const aspect = clampAspect(aspectOf(width, height, ratio));
   const size = useMemo(() => canvasSize(aspect), [aspect]);
-  const clipLength = clipLengthOf(durationS, total);
+  const baseLength = clipLengthOf(durationS, total);
 
   const [photos, setPhotos] = useState<SlotList>([]);
   const [active, setActive] = useState(0);
@@ -128,6 +132,12 @@ export function TemplateEditor({
   const [presetId, setPresetId] = useState<PresetId>(() =>
     presetFor(templateId, slotCount),
   );
+  /**
+   * `null` means "tile the runtime evenly". A list means the user pinned how long
+   * each slot stays on screen — the only way to follow the source's rhythm, since
+   * neither the catalog nor the detail endpoint publishes per-slot timing.
+   */
+  const [pacing, setPacing] = useState<number[] | null>(null);
   const [transforms, setTransforms] = useState<Array<SlotTransform | null>>([]);
   const [timeS, setTimeS] = useState(0);
   const [quality, setQuality] = useState<Quality>("1080");
@@ -152,9 +162,10 @@ export function TemplateEditor({
   const resultUrlRef = useRef<string | null>(null);
 
   const plan = useMemo(
-    () => planOf(presetId, { slotCount: total, durationS: clipLength }),
-    [clipLength, presetId, total],
+    () => planOf(presetId, { slotCount: total, durationS: baseLength, slotDurations: pacing }),
+    [baseLength, pacing, presetId, total],
   );
+  const clipLength = plan.durationS;
   const planSummary = describePlan(plan);
   const qualityEdge =
     quality === "source"
@@ -208,6 +219,7 @@ export function TemplateEditor({
         height: H,
         slotCount: total,
         durationS: clipLength,
+        slotDurations: plan.custom ? plan.slotDurations : null,
         fill: mode,
         images,
         presetId,
@@ -224,7 +236,7 @@ export function TemplateEditor({
     // `transforms` is read through the ref, but changing it must invalidate
     // this callback so the still frame repaints after a framing tweak.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [clipLength, presetId, templateId, total, transforms],
+    [clipLength, plan, presetId, templateId, total, transforms],
   );
 
   const showTime = useCallback(
@@ -245,10 +257,12 @@ export function TemplateEditor({
 
   const renderStatic = useCallback(
     (index: number) => {
-      const per = clipLength / total;
-      showTime(Math.min(clipLength - 0.001, index * per + per * 0.35));
+      const segment = plan.segments[index];
+      const start = segment ? segment.start : 0;
+      const span = segment ? segment.end - segment.start : clipLength;
+      showTime(Math.min(clipLength - 0.001, start + span * 0.35));
     },
-    [clipLength, showTime, total],
+    [clipLength, plan.segments, showTime],
   );
 
   useEffect(() => {
@@ -257,7 +271,6 @@ export function TemplateEditor({
 
   useEffect(() => {
     if (!playing) return;
-    const per = clipLength / total;
     const startAt = elapsedRef.current;
     let start = 0;
 
@@ -276,7 +289,7 @@ export function TemplateEditor({
         setTimeS(elapsed);
       }
       setActive((current) => {
-        const next = Math.min(total - 1, Math.floor(elapsed / per));
+        const next = locate(plan, elapsed).index;
         return next === current ? current : next;
       });
       rafRef.current = requestAnimationFrame(tick);
@@ -287,7 +300,7 @@ export function TemplateEditor({
       if (rafRef.current) cancelAnimationFrame(rafRef.current);
       rafRef.current = null;
     };
-  }, [clipLength, drawFrame, playing, total]);
+  }, [clipLength, drawFrame, plan, playing, total]);
 
   useEffect(() => {
     return () => {
@@ -573,6 +586,25 @@ export function TemplateEditor({
     }
   };
 
+  /* --------------------------------------------------------------- pacing */
+
+  /** Start editing from whatever is on screen, so typing tweaks rather than resets. */
+  const editSlotSeconds = (index: number, seconds: number) => {
+    // Clearing the field or typing a zero must not snap the slot to its minimum.
+    if (!Number.isFinite(seconds) || seconds <= 0) return;
+    const next = plan.slotDurations.slice();
+    next[index] = seconds;
+    setPacing(next);
+    setResult(null);
+    setExportError(null);
+  };
+
+  const resetPacing = () => {
+    setPacing(null);
+    setResult(null);
+    setExportError(null);
+  };
+
   /* ------------------------------------------------------------------- ui */
 
   const filled = photos.filter(Boolean).length;
@@ -604,6 +636,7 @@ export function TemplateEditor({
           </span>
           <span className="tag bg-ink text-paper">{clipLength.toFixed(1)}s</span>
           <span className="tag bg-paper">{presetById(presetId).name}</span>
+          {plan.custom ? <span className="tag bg-paper">pacing manual</span> : null}
         </div>
         <span className="text-[10.5px] text-ink-mute">
           di perangkatmu · nggak ada yang diunggah
@@ -949,6 +982,55 @@ export function TemplateEditor({
             <p className="mt-1 font-mono text-[9px] uppercase tracking-[0.1em] text-ink/60">
               {planSummary}
             </p>
+          </div>
+
+          <div className="mt-3 rounded-xl border border-line bg-paper-dim px-2.5 py-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-ink-mute">
+                Pacing per slot
+              </p>
+              <span className="font-mono text-[9px] uppercase tracking-[0.1em] text-ink/60">
+                {plan.durationS.toFixed(1)}s total
+              </span>
+            </div>
+            <p className="mt-1 text-[10.5px] leading-relaxed text-ink-mute">
+              Default-nya durasi dibagi rata. Samakan angka ini dengan irama preview template
+              di bawah canvas kalau mau lebih mirip — pacing asli memang nggak diterbitkan
+              sumbernya, jadi nilainya diisi tangan.
+            </p>
+            <div className="mt-2 grid grid-cols-4 gap-1.5">
+              {plan.slotDurations.map((seconds, index) => (
+                <label key={index} className="block">
+                  <input
+                    type="number"
+                    min={MIN_SLOT_S}
+                    max={MAX_SLOT_S}
+                    step={0.1}
+                    inputMode="decimal"
+                    value={Number(seconds.toFixed(2))}
+                    onChange={(event) => editSlotSeconds(index, Number(event.target.value))}
+                    aria-label={`Durasi slot ${index + 1} dalam detik`}
+                    className="h-8 w-full rounded-lg border border-line bg-paper px-1 text-center font-mono text-[10px] tabular-nums"
+                  />
+                  <span className="mt-0.5 block text-center font-mono text-[8px] uppercase tracking-[0.08em] text-ink/45">
+                    slot {index + 1}
+                  </span>
+                </label>
+              ))}
+            </div>
+            <div className="mt-2 flex flex-wrap items-center justify-between gap-1.5">
+              <button
+                type="button"
+                onClick={resetPacing}
+                disabled={!plan.custom}
+                className="btn btn-sm btn-paper disabled:opacity-50"
+              >
+                Ratakan lagi
+              </button>
+              <span className="font-mono text-[8.5px] uppercase tracking-[0.08em] text-ink/45">
+                {MIN_SLOT_S}s–{MAX_SLOT_S}s per slot · maks {MAX_CLIP_S}s
+              </span>
+            </div>
           </div>
 
           <div className="mt-3 rounded-xl border border-line px-2.5 py-2">

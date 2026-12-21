@@ -48,11 +48,11 @@ const meta = (html, prop) => {
 // Ambil semua link /id/t/{id} beserta judulnya dari halaman listing
 function parseListing(html) {
   const out = new Map();
-  const re = /<a[^>]+href=["'](?:https?:\\/\\/templateviral\\.web\\.id)?\\/(?:id\\/)?t\\/(\\d+)["'][^>]*>([\\s\\S]*?)<\\/a>/gi;
+  const re = /<a[^>]+href=["'](?:https?:\/\/templateviral\.web\.id)?\/(?:id\/)?t\/(\d+)["'][^>]*>([\s\S]*?)<\/a>/gi;
   let m;
   while ((m = re.exec(html))) {
     const id = m[1];
-    const title = decode(m[2].replace(/<[^>]*>/g, ' ').replace(/\\s+/g, ' '));
+    const title = decode(m[2].replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' '));
     if (!out.has(id) || (!out.get(id).title && title)) {
       out.set(id, { id, title, url: `${BASE}/id/t/${id}`, cover: `${BASE}/api/t/${id}/cover` });
     }
@@ -62,15 +62,15 @@ function parseListing(html) {
 
 // Ambil detail dari halaman /id/t/{id}
 function parseDetail(html, item) {
-  const h1 = html.match(/<h1[^>]*>([\\s\\S]*?)<\\/h1>/i);
+  const h1 = html.match(/<h1[^>]*>([\s\S]*?)<\/h1>/i);
   const desc = meta(html, 'description');
   const type = /alight motion/i.test(meta(html, 'og:title')) ? 'alight-motion'
     : /capcut/i.test(meta(html, 'og:title')) ? 'capcut' : null;
-  const photos = desc.match(/(\\d+)\\s*foto/i);
-  const dur = desc.match(/(\\d+)\\s*detik/i);
-  const ratio = desc.match(/\\b(\\d{1,2}:\\d{1,2})\\b/);
+  const photos = desc.match(/(\d+)\s*foto/i);
+  const dur = desc.match(/(\d+)\s*detik/i);
+  const ratio = desc.match(/\b(\d{1,2}:\d{1,2})\b/);
   const similar = [];
-  const re = /\\/id\\/t\\/(\\d+)/g;
+  const re = /\/id\/t\/(\d+)/g;
   let m;
   while ((m = re.exec(html))) if (m[1] !== item.id && !similar.includes(m[1])) similar.push(m[1]);
   return {

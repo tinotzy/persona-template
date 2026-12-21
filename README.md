@@ -71,6 +71,10 @@ effect:
   second — adopts the schedule when it arrives, and prints which of the three happened ("datang
   dari hasil scrape struktur project template ini", "dibaca dari struktur halaman sumbernya", or
   "nggak menerbitkan timing per slot"). A schedule the visitor typed is never overwritten.
+- **Keyboard-walkable slots** — the slot strip is a roving-tabindex grid: one tile is
+  tabbable, arrows move by a cell (three columns), Home/End jump to the ends, and walking
+  parks the playhead so the framing panel follows the tile you land on. Focus rings sit
+  inside the tile (`outline-offset: -3px`) because the tile is clipped by `overflow-hidden`.
 - **Pacing per slot** — passing `slotDurations` to `planOf()` (and to `frameAt()` via
   `FrameEnv`) replaces even tiling with an explicit schedule: the workbench exposes one number
   input per slot so the rhythm can be matched against the template's own preview, and the

@@ -178,12 +178,52 @@ node scripts/fetch-catalog.mjs --app capcut --limit 60
 # B. from scrape.py output (JSON or CSV)
 python3 scrape.py --out output
 node scripts/import-scrape.mjs output                 # writes data/source/*
+
+# C. from the Templary v5 scraper (tools/scraper.js)
+npm install --no-save --no-package-lock axios cheerio   # scraper-only deps, not app deps
+node tools/scraper.js > hasil.json                      # public pages only, no media downloads
+node scripts/import-templary.mjs --in hasil.json        # writes data/source/*
 ```
 
 The import script accepts `templates.json`, `details.json` **or** `templates.csv`
 (scrape.py's merged rows are mapped back onto API field names), validates IDs, de-duplicates
 and writes provenance into `meta.json`. The admin desk accepts the same JSON through the
 browser.
+
+#### Templary scraper (`tools/scraper.js`)
+
+`tools/scraper.js` is a standalone scraper for the public upstream pages: it reads the listing
+and detail HTML, takes the embedded JSON, and emits one file. It never downloads covers, preview
+MP4s or project files and it never runs a renderer. Its principles match the rest of this
+project: a value the page does not publish stays `null` or `[]`, nothing is inferred, and
+`editableStatus` is only `editable` when the duration, ratio, a timed timeline and at least one
+valid replaceable slot were all actually found. Ctrl+C still writes the partial file.
+
+```bash
+node tools/scraper.js --no-details --limit=2      # quick look, list pages only
+node tools/scraper.js --platform=capcut           # one platform
+node tools/scraper.js --compact                   # drop the detail payloads, keep the index
+```
+
+`axios` and `cheerio` are the scraper's own dependencies. Install them with `--no-save` so the
+Next.js build stays lean — the app itself never imports the scraper.
+
+`node scripts/import-templary.mjs` then maps the Templary shape (`platform`, `aspectRatio`,
+`duration`, `resolution`, `metadata.photoCount`, `editor.requirements`) onto this site's raw
+record shape, validates ratios/durations/slot counts again, and writes four files:
+
+| file | contents |
+| --- | --- |
+| `data/source/templates.json` | catalog rows in the shape the app already reads |
+| `data/source/details.json` | per-id detail rows (creator handle/name, related IDs, page URL) |
+| `data/source/meta.json` | provenance: source, capture time, per-app counts |
+| `data/source/editor.json` | only what the scrape could prove per project: `editableStatus`, replaceable slot ranges, timeline availability, transition/effect/animation names, and the missing pieces |
+
+A payload whose `schemaVersion` is not `5.0.0` is refused, and `scripts/import-scrape.mjs`
+refuses a Templary file outright, so an unnormalised scrape can never slip into the snapshot.
+`npm run check:templary` covers the mapping (12 groups); two of them push real `tools/scraper.js`
+output through the importer and are skipped automatically when the scraper's dependencies are
+not installed.
 
 ### Honest data notes
 
@@ -297,8 +337,10 @@ lib/link/parse.ts            pure link parsing + SSRF guard for "build from a li
 lib/editor/timeline.ts       aspect ratio, canvas size, clip length helpers
 lib/cover-poster.ts          deterministic fallback cover posters
 data/                        bundled snapshot + editorial selection
-scripts/                     fetch-catalog.mjs, import-scrape.mjs, check-timeline.mjs,
-                             check-poster.mjs, check-render.mjs, check-link.mjs
+scripts/                     fetch-catalog.mjs, import-scrape.mjs, import-templary.mjs,
+                             check-timeline.mjs, check-poster.mjs, check-render.mjs,
+                             check-link.mjs, check-templary.mjs
+tools/scraper.js             standalone Templary v5 scraper (public pages, JSON out)
 ```
 
 ---
@@ -308,6 +350,10 @@ scripts/                     fetch-catalog.mjs, import-scrape.mjs, check-timelin
 Executed in this workspace:
 
 - `npm install`, `npm run typecheck`, `npm run lint`, `npm run build` — all clean.
+- `npm run check:templary` (12 groups — Templary → site mapping, invalid ratios/durations/slot
+  counts rejected, missing fields staying `null`, creator handle vs. bare name, related-ID
+  de-duplication, editor-structure proofs, schema guard, plus a scraper → importer round trip
+  that only runs when `axios`/`cheerio` are installed).
 - Pure-logic test suites: `npm run check:timeline` (10 groups, including the 720p/1080p/source
   size maths), `npm run check:poster` (8 groups), `npm run check:link` (9 groups — SSRF guard,
   source detection, meta/entity parsing, ISO durations, ratio mapping, CapCut and Alight

@@ -127,6 +127,16 @@ async function main() {
   const detailsRaw = (await readJson(path.join(inputDir, "details.json"))) ?? {};
   let csvRecords = null;
 
+  // A Templary v5 payload has a different shape (platform/duration/editor.*), so it
+  // must not be copied verbatim or it would leak unnormalised rows into the snapshot.
+  if (templatesRaw && typeof templatesRaw === "object" && "schemaVersion" in templatesRaw) {
+    console.error(
+      "[persona] this looks like a Templary v5 scrape — run: node scripts/import-templary.mjs --in <hasil.json>",
+    );
+    process.exitCode = 1;
+    return;
+  }
+
   if (!templatesRaw) {
     try {
       const csv = await readFile(path.join(inputDir, "templates.csv"), "utf8");

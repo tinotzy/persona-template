@@ -131,7 +131,7 @@ export function LinkImporter() {
         </div>
 
         <div className="flex flex-wrap items-center gap-1.5 border-t border-line px-3.5 py-2">
-          <span className="text-[10.5px] text-ink-mute">Bentuk link-nya</span>
+          <span className="text-[10.5px] text-ink-mute">Contoh bentuk link</span>
           {EXAMPLES.map((example) => (
             <code
               key={example}
@@ -162,7 +162,7 @@ export function LinkImporter() {
             </span>
             <div className="flex flex-wrap items-center gap-1.5">
               <span className="tag bg-paper">{draft.appLabel}</span>
-              <span className="tag bg-ink text-paper">{draft.sourceHost || "host nggak dikenal"}</span>
+              <span className="tag">{draft.sourceHost || "host nggak dikenal"}</span>
               {via ? <span className="tag bg-paper">via {via}</span> : null}
             </div>
           </div>
@@ -250,7 +250,7 @@ export function LinkImporter() {
               </div>
 
               {draft.templateLink ? (
-                <div className="mt-2 rounded-xl border border-line bg-green px-2.5 py-2">
+                <div className="mt-2 rounded-xl border border-line bg-green/40 px-2.5 py-2">
                   <p className="text-[11px] font-semibold">
                     Link template ketemu di caption
                   </p>
@@ -301,7 +301,7 @@ export function LinkImporter() {
                     setReady(true);
                     setManual(true);
                   }}
-                  className={cn("btn btn-sm btn-primary", ready && "bg-green")}
+                  className={cn("btn btn-sm btn-primary", ready && "opacity-90")}
                 >
                   <Wand2 className="h-3.5 w-3.5" strokeWidth={3} />
                   {ready ? "Workbench terbuka di bawah" : "Buka workbench"}
@@ -339,7 +339,7 @@ export function LinkImporter() {
           <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
             <h2 className="font-display text-lg">Workbench buat draft ini</h2>
             <p className="font-mono text-[9px] uppercase tracking-[0.12em] text-ink/60">
-              not saved to the catalog · {slots} slots · {ratio}
+              nggak disimpan ke katalog · {slots} slot · {ratio}
             </p>
           </div>
           <TemplateEditor
@@ -357,7 +357,7 @@ export function LinkImporter() {
 
       {!draft && !loading && !manual ? (
         <p className="border border-dashed border-ink/40 px-3 py-6 text-center font-mono text-[10px] uppercase tracking-[0.14em] text-ink/50">
-          Nothing read yet — paste a link above
+          Belum ada yang dibaca — tempel link di atas
         </p>
       ) : null}
     </div>

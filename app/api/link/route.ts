@@ -79,9 +79,9 @@ export async function GET(request: Request) {
         const draft = draftFromOEmbed(cleaned, payload);
         return json({ ok: true, draft, via: "oembed" });
       }
-      notes.push(`The oEmbed endpoint answered ${response.status}. Falling back to the page.`);
+      notes.push(`Endpoint oEmbed menjawab ${response.status}. Lanjut baca halamannya.`);
     } catch {
-      notes.push("The oEmbed endpoint did not answer. Falling back to the page.");
+      notes.push("Endpoint oEmbed nggak menjawab. Lanjut baca halamannya.");
     }
   }
 
@@ -101,7 +101,7 @@ export async function GET(request: Request) {
     const landed = linkRejectReason(response.url || cleaned);
     if (landed) {
       return json(
-        { ok: false, error: landed, message: "The link redirected somewhere that is not allowed." },
+        { ok: false, error: landed, message: "Link itu dialihkan ke alamat yang nggak diizinkan." },
         400,
       );
     }
@@ -134,7 +134,7 @@ export async function GET(request: Request) {
           ok: false,
           error: "empty_page",
           message:
-            "The page loaded but published no title or cover. It is probably rendered by JavaScript with no metadata — fill the fields by hand below.",
+            "Halamannya terbuka tapi nggak menerbitkan judul atau sampul. Kemungkinan dirender JavaScript tanpa metadata — isi kolomnya manual di bawah.",
           partial: draft,
         },
         422,
@@ -149,8 +149,8 @@ export async function GET(request: Request) {
         ok: false,
         error: timeout ? "timeout" : "fetch_failed",
         message: timeout
-          ? "The page took too long to answer. Try again, or paste a direct template link."
-          : "Could not reach that link from the server. Some hosts block server-side reads.",
+          ? "Halamannya kelamaan menjawab. Coba lagi, atau tempel link template langsung."
+          : "Server nggak bisa menjangkau link itu. Sebagian host memblokir pembacaan dari server.",
       },
       timeout ? 504 : 502,
     );

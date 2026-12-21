@@ -80,9 +80,11 @@ effect:
   Neo-Brutalist palette names are remapped in `tailwind.config.ts` (`yellow`, `blue`, `coral`,
   `green` now resolve to soft tints), so every existing surface picked up the new look without
   rewriting its markup.
-- Indonesian UI throughout the storefront (nav, hero, cards, detail, workbench,
-  search, errors); the admin desk and code comments stay in English so the
-  internals remain easy to maintain.
+- Indonesian UI throughout the product — storefront (nav, hero, cards, detail, workbench,
+  search, errors, `/from-link`, the draft notes a link read produces) **and** the admin desk.
+  Only code comments and commit messages stay in English so the internals remain easy to
+  maintain. Keeping one language removes the "half-translated" seams: a link draft and the
+  admin record it may become now describe slots, ratios and runtimes with the same words.
 - Home mirrors the "paste a link / pick a template" flow: headline, two entry cards, a specimen
   card with a play badge, then the catalog grid with `N foto` and runtime pills on each cover.
 - GSAP + ScrollTrigger motion: hero entrance, word-mask text reveal, staggered cards,
@@ -234,13 +236,33 @@ not installed.
 The public index publishes the creator handle, song credit and related-template list only on
 the per-record detail endpoint — a catalog row carries none of them. Grids therefore enrich
 **just the rows they render**: one detail read per row, at most 24 per render, ten in parallel,
-2.5s timeout, cached for 5 minutes per instance (`lib/data/enrich.ts` + `withDetails()` in
+2.5s timeout, served from the detail cache (`lib/data/enrich.ts` + `withDetails()` in
 `lib/data/dataset.ts`). A failed or slow read leaves the row exactly as the catalog published
 it; nothing is filled in from guesswork. Snapshot and admin-import modes never take this path,
 so the bundled catalogue gains no field it cannot back up.
 
 `npm run check:enrich` covers the selection rules, the merge (catalog identity and editorial
 flags always win), the "no invention" behaviour and the concurrency cap.
+
+### Upstream caching (why the origin is not hammered)
+
+The live catalogue is **ten upstream pages of sixty records**. Pulling all ten on every
+instance every five minutes was the most expensive thing this app did, and the data does not
+change by the minute. The policy now lives in one file, `lib/data/cache-policy.ts`:
+
+| Layer | Catalogue | Detail payloads | Effect |
+| --- | --- | --- | --- |
+| Platform data cache (`next.revalidate` + tags) | 24 h | 1 h | Stored responses are served immediately and refreshed **in the background**, so the origin sees roughly one catalogue pull a day per region regardless of instance count. |
+| In-process cache | 30 min | 30 min, max 500 entries | While warm, a request touches no network at all. Oldest detail entries are evicted first. |
+
+`isFresh()` fails closed: a missing, future-dated or zero-TTL entry is treated as stale, so a
+clock skew between instances can never pin an undatable payload. Data-bearing pages keep
+`export const dynamic = "force-dynamic"` — this is a fetch layer, not a page cache.
+
+The admin **Segarkan katalog** button is the only thing that forces an immediate re-pull: it
+drops both in-process caches, purges the `upstream-catalog` and `upstream-detail` tags, then
+rebuilds. `npm run check:cache` pins the windows, proves `isFresh`/`ageOf` fail closed, and
+asserts every catalogue read site actually passes the cached options.
 
 ### Honest data notes
 
@@ -369,12 +391,15 @@ Executed in this workspace:
 - `npm install`, `npm run typecheck`, `npm run lint`, `npm run build` — all clean.
 - `npm run check:enrich` (10 groups — which rows get a detail read, merge priority, failed
   reads leaving rows untouched, relation fallback, order-preserving concurrency cap).
+- `npm run check:cache` (7 groups — daily catalogue / hourly detail revalidate windows, bounded
+  in-process TTLs, fail-closed freshness and age, every catalogue read site using the cached
+  options, admin refresh purging both tags, data pages staying dynamic).
 - `npm run check:templary` (12 groups — Templary → site mapping, invalid ratios/durations/slot
   counts rejected, missing fields staying `null`, creator handle vs. bare name, related-ID
   de-duplication, editor-structure proofs, schema guard, plus a scraper → importer round trip
   that only runs when `axios`/`cheerio` are installed).
 - Pure-logic test suites: `npm run check:timeline` (10 groups, including the 720p/1080p/source
-  size maths), `npm run check:poster` (8 groups), `npm run check:link` (9 groups — SSRF guard,
+  size maths), `npm run check:poster` (8 groups), `npm run check:link` (10 groups — SSRF guard,
   source detection, meta/entity parsing, ISO durations, ratio mapping, CapCut and Alight
   drafts, oEmbed drafts with caption template links, title de-branding + app inference,
   metadata-free pages),

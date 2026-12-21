@@ -1,5 +1,15 @@
 import "server-only";
 
+import {
+  CATALOG_MEMORY_TTL_MS,
+  CATALOG_REVALIDATE_S,
+  CATALOG_TAG,
+  DETAIL_MEMORY_LIMIT,
+  DETAIL_MEMORY_TTL_MS,
+  DETAIL_REVALIDATE_S,
+  DETAIL_TAG,
+  isFresh,
+} from "@/lib/data/cache-policy";
 import { SITE } from "@/lib/site";
 import type { RawRecord } from "@/lib/data/types";
 
@@ -7,15 +17,16 @@ import type { RawRecord } from "@/lib/data/types";
  * Live upstream adapter.
  *
  * PERSONA_DATA_SOURCE=live proxies the public template index at request time.
- * It only ever reads documented public endpoints, keeps a small in-memory cache
- * to avoid hammering the origin, and fails loudly so the caller can fall back
- * to the bundled snapshot instead of serving an invented catalog.
+ * It only ever reads documented public endpoints, and it caches in two layers:
+ * the platform data cache (one upstream pull a day, refreshed in the background)
+ * and an in-process cache (see `lib/data/cache-policy.ts`). A failed read stays a
+ * failure, so the caller can fall back to the bundled snapshot instead of
+ * serving an invented catalog.
  */
 
 const UPSTREAM = SITE.upstream;
 const PAGE_SIZE = 60;
 const MAX_PAGES = 12;
-const CACHE_TTL_MS = 5 * 60 * 1000;
 const REQUEST_TIMEOUT_MS = 9000;
 
 interface CatalogPage {
@@ -32,13 +43,27 @@ interface CacheEntry<T> {
 let catalogCache: CacheEntry<{ items: RawRecord[]; total: number | null }> | null = null;
 const detailCache = new Map<string, CacheEntry<RawRecord>>();
 
-async function requestJson<T>(url: string, timeoutMs = REQUEST_TIMEOUT_MS): Promise<T> {
+interface RequestOptions {
+  timeoutMs?: number;
+  /** Seconds the platform data cache may serve this response before refreshing. */
+  revalidate?: number;
+  /** Tag that lets the admin refresh purge this response. */
+  tag?: string;
+}
+
+async function requestJson<T>(url: string, options: RequestOptions = {}): Promise<T> {
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  const timer = setTimeout(() => controller.abort(), options.timeoutMs ?? REQUEST_TIMEOUT_MS);
   try {
     const response = await fetch(url, {
       signal: controller.signal,
-      cache: "no-store",
+      // The platform data cache holds the response and refreshes it in the
+      // background, so ten catalogue pages cost ten origin reads a day rather
+      // than ten every five minutes on every instance.
+      next: {
+        revalidate: options.revalidate ?? DETAIL_REVALIDATE_S,
+        tags: options.tag ? [options.tag] : [],
+      },
       headers: {
         accept: "application/json",
         "user-agent": `PersonaTemplate/1.0 (+${SITE.repo})`,
@@ -54,7 +79,7 @@ async function requestJson<T>(url: string, timeoutMs = REQUEST_TIMEOUT_MS): Prom
 }
 
 export async function fetchLiveCatalog(): Promise<{ items: RawRecord[]; total: number | null }> {
-  if (catalogCache && Date.now() - catalogCache.at < CACHE_TTL_MS) {
+  if (catalogCache && isFresh(catalogCache.at, CATALOG_MEMORY_TTL_MS)) {
     return catalogCache.value;
   }
 
@@ -81,7 +106,8 @@ export async function fetchLiveCatalog(): Promise<{ items: RawRecord[]; total: n
   const pageUrl = (offset: number) =>
     `${UPSTREAM}/api/templates?kind=all&limit=${PAGE_SIZE}&offset=${offset}`;
 
-  const first = await requestJson<CatalogPage>(pageUrl(0));
+  const catalogOptions = { revalidate: CATALOG_REVALIDATE_S, tag: CATALOG_TAG };
+  const first = await requestJson<CatalogPage>(pageUrl(0), catalogOptions);
   const reported = first.counts?.all;
   // `counts.all` is only trusted when it actually describes more than the page
   // we already hold; a 0 or a missing field means "unknown", not "empty".
@@ -101,7 +127,7 @@ export async function fetchLiveCatalog(): Promise<{ items: RawRecord[]; total: n
 
     const pages = await Promise.all(
       offsets.map((offset) =>
-        requestJson<CatalogPage>(pageUrl(offset)).catch(() => null),
+        requestJson<CatalogPage>(pageUrl(offset), catalogOptions).catch(() => null),
       ),
     );
     for (const page of pages) {
@@ -116,7 +142,7 @@ export async function fetchLiveCatalog(): Promise<{ items: RawRecord[]; total: n
     if (!Number.isFinite(offset) || offset <= 0) offset = PAGE_SIZE;
 
     for (let page = 1; page < MAX_PAGES; page += 1) {
-      const data = await requestJson<CatalogPage>(pageUrl(offset)).catch(() => null);
+      const data = await requestJson<CatalogPage>(pageUrl(offset), catalogOptions).catch(() => null);
       if (!data) break;
       const added = collect(data.items);
       if (typeof data.counts?.all === "number" && data.counts.all > PAGE_SIZE) {
@@ -140,18 +166,33 @@ export async function fetchLiveDetail(
   options: { timeoutMs?: number } = {},
 ): Promise<RawRecord | null> {
   const cached = detailCache.get(id);
-  if (cached && Date.now() - cached.at < CACHE_TTL_MS) return cached.value;
+  if (cached && isFresh(cached.at, DETAIL_MEMORY_TTL_MS)) return cached.value;
 
   try {
-    const data = await requestJson<RawRecord>(
-      `${UPSTREAM}/api/t/${encodeURIComponent(id)}`,
-      options.timeoutMs,
-    );
+    const data = await requestJson<RawRecord>(`${UPSTREAM}/api/t/${encodeURIComponent(id)}`, {
+      timeoutMs: options.timeoutMs,
+      revalidate: DETAIL_REVALIDATE_S,
+      tag: DETAIL_TAG,
+    });
     if (!data || typeof data !== "object") return null;
-    detailCache.set(id, { value: data, at: Date.now() });
+    rememberDetail(id, data);
     return data;
   } catch {
     return null;
+  }
+}
+
+/**
+ * Store a detail payload, keeping the map bounded. Re-inserting an id moves it to
+ * the back of the queue so the oldest read — not a hot but old one — is evicted.
+ */
+function rememberDetail(id: string, value: RawRecord): void {
+  detailCache.delete(id);
+  detailCache.set(id, { value, at: Date.now() });
+  while (detailCache.size > DETAIL_MEMORY_LIMIT) {
+    const oldest = detailCache.keys().next();
+    if (oldest.done) break;
+    detailCache.delete(oldest.value);
   }
 }
 

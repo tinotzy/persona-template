@@ -23,7 +23,7 @@ export function ImportForm({ writable }: { writable: boolean }) {
       setPayload(text);
       setResult(null);
     } catch {
-      setResult({ ok: false, message: "That file could not be read.", warnings: [] });
+      setResult({ ok: false, message: "File itu nggak bisa dibaca.", warnings: [] });
     }
   };
 
@@ -37,7 +37,7 @@ export function ImportForm({ writable }: { writable: boolean }) {
     } catch {
       setResult({
         ok: false,
-        message: "That is not valid JSON. Paste the exact contents of templates.json or details.json.",
+        message: "Itu bukan JSON yang valid. Tempel isi persis dari templates.json atau details.json.",
         warnings: [],
       });
       return;
@@ -62,7 +62,7 @@ export function ImportForm({ writable }: { writable: boolean }) {
       if (!response.ok) {
         setResult({
           ok: false,
-          message: data?.message ?? "The import was rejected.",
+          message: data?.message ?? "Impor ditolak.",
           warnings: data?.warnings ?? [],
         });
         return;
@@ -70,12 +70,12 @@ export function ImportForm({ writable }: { writable: boolean }) {
 
       setResult({
         ok: true,
-        message: `Imported ${data?.imported?.templates ?? 0} templates and ${data?.imported?.details ?? 0} detail records. The catalog is live now.`,
+        message: `${data?.imported?.templates ?? 0} template dan ${data?.imported?.details ?? 0} record detail berhasil diimpor. Katalognya sudah aktif.`,
         warnings: data?.warnings ?? [],
       });
       router.refresh();
     } catch {
-      setResult({ ok: false, message: "The import request failed in transit.", warnings: [] });
+      setResult({ ok: false, message: "Permintaan impor gagal terkirim.", warnings: [] });
     } finally {
       setBusy(null);
     }
@@ -83,7 +83,7 @@ export function ImportForm({ writable }: { writable: boolean }) {
 
   const reset = async () => {
     if (!writable || busy) return;
-    if (!window.confirm("Drop the imported dataset and every featured/hidden override?")) {
+    if (!window.confirm("Hapus dataset hasil impor dan semua override pilihan/disembunyikan?")) {
       return;
     }
     setBusy("reset");
@@ -92,17 +92,17 @@ export function ImportForm({ writable }: { writable: boolean }) {
       const response = await fetch("/api/admin/reset", { method: "POST" });
       if (!response.ok) {
         const data = (await response.json().catch(() => null)) as { message?: string } | null;
-        setResult({ ok: false, message: data?.message ?? "The reset failed.", warnings: [] });
+        setResult({ ok: false, message: data?.message ?? "Reset gagal.", warnings: [] });
         return;
       }
       setResult({
         ok: true,
-        message: "Overrides cleared. The bundled snapshot is active again.",
+        message: "Override dibersihkan. Snapshot bawaan aktif lagi.",
         warnings: [],
       });
       router.refresh();
     } catch {
-      setResult({ ok: false, message: "The reset request failed in transit.", warnings: [] });
+      setResult({ ok: false, message: "Permintaan reset gagal terkirim.", warnings: [] });
     } finally {
       setBusy(null);
     }
@@ -128,17 +128,17 @@ export function ImportForm({ writable }: { writable: boolean }) {
           className="btn btn-paper h-10"
         >
           <FileJson className="h-4 w-4" strokeWidth={2.8} />
-          Load a JSON file
+          Muat file JSON
         </button>
         <span className="font-mono text-[9px] uppercase tracking-[0.14em] text-ink-mute">
           {payload.length > 0
-            ? `${new Intl.NumberFormat("en-US").format(payload.length)} characters staged`
-            : "templates.json · details.json · combined"}
+            ? `${new Intl.NumberFormat("en-US").format(payload.length)} karakter siap`
+            : "templates.json · details.json · gabungan"}
         </span>
       </div>
 
       <label className="block">
-        <span className="eyebrow mb-2 block text-ink-mute">Payload</span>
+        <span className="eyebrow mb-2 block text-ink-mute">Isi payload</span>
         <textarea
           value={payload}
           onChange={(event) => setPayload(event.target.value)}
@@ -161,7 +161,7 @@ export function ImportForm({ writable }: { writable: boolean }) {
           ) : (
             <Upload className="h-4 w-4" strokeWidth={2.8} />
           )}
-          {busy === "import" ? "Importing" : "Validate & import"}
+          {busy === "import" ? "Mengimpor" : "Validasi & impor"}
         </button>
         <button
           type="button"
@@ -174,23 +174,23 @@ export function ImportForm({ writable }: { writable: boolean }) {
           ) : (
             <RotateCcw className="h-4 w-4" strokeWidth={2.8} />
           )}
-          Reset to snapshot
+          Reset ke snapshot
         </button>
       </div>
 
       {!writable ? (
         <p className="flex items-start gap-2 rounded-xl border border-line bg-coral/40 p-3 text-xs leading-relaxed">
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={3} />
-          This deployment has no writable store, so imports and overrides are
-          disabled. Set <code className="font-mono">BLOB_READ_WRITE_TOKEN</code> in
-          the Vercel project to enable them.
+          Deployment ini nggak punya penyimpanan yang bisa ditulis, jadi impor dan
+          override dimatikan. Setel <code className="font-mono">BLOB_READ_WRITE_TOKEN</code> di
+          project Vercel buat mengaktifkannya.
         </p>
       ) : null}
 
       {result ? (
         <div
           className={`border border-line p-3 text-sm leading-relaxed ${
-            result.ok ? "bg-green/50" : "bg-coral/40"
+            result.ok ? "bg-green/40" : "bg-coral/40"
           }`}
         >
           <p className="flex items-start gap-2">

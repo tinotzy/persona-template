@@ -16,7 +16,7 @@ export async function POST(request: Request) {
     return NextResponse.json(
       {
         error: "invalid_json",
-        message: "The payload is not valid JSON. Export templates.json / details.json from scrape.py and paste it here.",
+        message: "Payload-nya bukan JSON yang valid. Ekspor templates.json / details.json dari tools/scraper.js lalu tempel di sini.",
       },
       { status: 400 },
     );
@@ -60,7 +60,7 @@ export async function POST(request: Request) {
     }
     console.error("[api/admin/import] failed", error);
     return NextResponse.json(
-      { error: "write_failed", message: "The import could not be persisted." },
+      { error: "write_failed", message: "Impor nggak bisa disimpan." },
       { status: 500 },
     );
   }

@@ -37,7 +37,7 @@ export async function POST(request: Request) {
     return NextResponse.json(
       {
         error: "rate_limited",
-        message: "Too many attempts. Wait a few minutes before trying again.",
+        message: "Kebanyakan percobaan. Tunggu beberapa menit lalu coba lagi.",
       },
       { status: 429, headers: { "retry-after": String(attempt.retryAfter) } },
     );
@@ -48,7 +48,7 @@ export async function POST(request: Request) {
     payload = await request.json();
   } catch {
     return NextResponse.json(
-      { error: "invalid_body", message: "Expected a JSON body with a password field." },
+      { error: "invalid_body", message: "Butuh body JSON dengan field password." },
       { status: 400 },
     );
   }
@@ -60,7 +60,7 @@ export async function POST(request: Request) {
 
   if (typeof password !== "string" || password.length === 0) {
     return NextResponse.json(
-      { error: "invalid_body", message: "A password is required." },
+      { error: "invalid_body", message: "Password-nya wajib diisi." },
       { status: 400 },
     );
   }
@@ -69,7 +69,7 @@ export async function POST(request: Request) {
   const secret = sessionSecret();
   if (!expected || !secret) {
     return NextResponse.json(
-      { error: "admin_not_configured", message: "Admin credentials are incomplete." },
+      { error: "admin_not_configured", message: "Kredensial admin belum lengkap." },
       { status: 503 },
     );
   }
@@ -77,7 +77,7 @@ export async function POST(request: Request) {
   const valid = await verifyPassword(password, expected);
   if (!valid) {
     return NextResponse.json(
-      { error: "invalid_credentials", message: "That password did not match." },
+      { error: "invalid_credentials", message: "Kata sandinya nggak cocok." },
       { status: 401 },
     );
   }

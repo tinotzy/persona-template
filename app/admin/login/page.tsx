@@ -9,7 +9,7 @@ import { isAdminConfigured } from "@/lib/auth/session";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Admin sign in",
+  title: "Masuk admin",
   robots: { index: false, follow: false },
 };
 
@@ -30,20 +30,20 @@ export default async function AdminLoginPage({
     <div className="shell flex min-h-[75vh] items-center py-12">
       <div className="mx-auto w-full max-w-md">
         <div className="rounded-xl border border-line bg-paper shadow-card-lg">
-          <div className="flex items-center justify-between gap-3 border-b-[3px] border-ink bg-ink px-5 py-3 text-paper">
-            <p className="font-mono text-[10px] uppercase tracking-[0.22em]">Restricted</p>
+          <div className="flex items-center justify-between gap-3 border-b border-line bg-paper-dim px-5 py-3 text-ink-soft">
+            <p className="font-mono text-[10px] uppercase tracking-[0.22em]">Terbatas</p>
             <Lock className="h-4 w-4" strokeWidth={2.8} />
           </div>
 
           <div className="p-6">
-            <h1 className="font-display text-2xl leading-none">Admin desk</h1>
+            <h1 className="font-display text-2xl leading-none">Meja admin</h1>
             <p className="mt-2 text-sm leading-relaxed text-ink-mute">
-              Signed-cookie authentication, 8 hour sessions. The password lives in
-              <code className="mx-1 border border-ink bg-paper-dim px-1 py-0.5 font-mono text-[11px]">
+              Autentikasi cookie bertanda tangan, sesi 8 jam. Kata sandinya ada di
+              <code className="mx-1 rounded border border-line bg-paper-dim px-1 py-0.5 font-mono text-[11px]">
                 ADMIN_PASSWORD
               </code>
-              and tokens are signed with
-              <code className="mx-1 border border-ink bg-paper-dim px-1 py-0.5 font-mono text-[11px]">
+              dan tokennya ditandatangani dengan
+              <code className="mx-1 rounded border border-line bg-paper-dim px-1 py-0.5 font-mono text-[11px]">
                 ADMIN_SESSION_SECRET
               </code>
               .
@@ -53,9 +53,9 @@ export default async function AdminLoginPage({
               <div className="mt-5 flex items-start gap-2 rounded-xl border border-line bg-coral/40 p-3">
                 <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={3} />
                 <p className="text-xs leading-relaxed">
-                  Admin is disabled on this deployment: both environment variables
-                  must be set. Nothing is faked — the form stays locked until they
-                  exist.
+                  Admin nggak aktif di deployment ini: dua variabel lingkungan itu
+                  harus disetel dulu. Nggak ada yang dipalsukan — formulirnya tetap
+                  terkunci sampai keduanya ada.
                 </p>
               </div>
             ) : null}
@@ -66,7 +66,7 @@ export default async function AdminLoginPage({
 
             <p className="mt-5 flex items-center gap-1.5 font-mono text-[9px] uppercase tracking-[0.16em] text-ink-mute">
               <KeyRound className="h-3 w-3" strokeWidth={3} />
-              Attempts are rate limited per instance
+              Percobaan dibatasi per instance
             </p>
           </div>
         </div>

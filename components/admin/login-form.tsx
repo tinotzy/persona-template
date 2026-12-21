@@ -28,7 +28,7 @@ export function LoginForm({ nextPath, disabled }: { nextPath: string; disabled: 
 
       if (!response.ok) {
         setStatus("error");
-        setMessage(data?.message ?? "Sign in failed. Check the password and try again.");
+        setMessage(data?.message ?? "Gagal masuk. Cek kata sandinya lalu coba lagi.");
         return;
       }
 
@@ -37,7 +37,7 @@ export function LoginForm({ nextPath, disabled }: { nextPath: string; disabled: 
       router.refresh();
     } catch {
       setStatus("error");
-      setMessage("The sign-in request could not be sent. Try again.");
+      setMessage("Permintaan masuk gagal terkirim. Coba lagi.");
     }
   };
 
@@ -48,7 +48,7 @@ export function LoginForm({ nextPath, disabled }: { nextPath: string; disabled: 
           htmlFor="admin-password"
           className="eyebrow mb-2 block text-ink-mute"
         >
-          Admin password
+          Kata sandi admin
         </label>
         <input
           id="admin-password"
@@ -80,7 +80,7 @@ export function LoginForm({ nextPath, disabled }: { nextPath: string; disabled: 
         ) : (
           <LogIn className="h-4 w-4" strokeWidth={2.8} />
         )}
-        {status === "loading" ? "Checking" : "Unlock the desk"}
+        {status === "loading" ? "Memeriksa" : "Buka meja admin"}
       </button>
     </form>
   );

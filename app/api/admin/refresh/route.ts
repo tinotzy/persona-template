@@ -1,7 +1,7 @@
 import { revalidatePath, revalidateTag } from "next/cache";
 import { NextResponse } from "next/server";
 
-import { CATALOG_TAG, DETAIL_TAG } from "@/lib/data/cache-policy";
+import { CATALOG_TAG, DETAIL_TAG, SOURCE_TIMING_TAG } from "@/lib/data/cache-policy";
 import { getDataset, invalidateDataset } from "@/lib/data/dataset";
 import { clearLiveCache } from "@/lib/data/live";
 
@@ -21,6 +21,7 @@ export async function POST() {
     clearLiveCache();
     revalidateTag(CATALOG_TAG);
     revalidateTag(DETAIL_TAG);
+    revalidateTag(SOURCE_TIMING_TAG);
     revalidatePath("/", "layout");
 
     const dataset = await getDataset();

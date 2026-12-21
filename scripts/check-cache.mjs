@@ -26,6 +26,8 @@ import {
   DETAIL_MEMORY_TTL_MS,
   DETAIL_REVALIDATE_S,
   DETAIL_TAG,
+  SOURCE_TIMING_REVALIDATE_S,
+  SOURCE_TIMING_TAG,
   isFresh,
 } from "../lib/data/cache-policy.ts";
 
@@ -44,6 +46,13 @@ const ok = (label) => {
 {
   assert.equal(CATALOG_TAG, "upstream-catalog");
   assert.equal(DETAIL_TAG, "upstream-detail");
+  assert.equal(SOURCE_TIMING_TAG, "upstream-source-timing");
+  assert.equal(
+    new Set([CATALOG_TAG, DETAIL_TAG, SOURCE_TIMING_TAG]).size,
+    3,
+    "each cached surface needs its own purge tag",
+  );
+  assert.equal(SOURCE_TIMING_REVALIDATE_S, 86_400, "a template page is read once a day");
   assert.notEqual(CATALOG_TAG, DETAIL_TAG);
 
   // A day, not a few minutes: the origin should see one pull per day per region.
@@ -120,6 +129,10 @@ const ok = (label) => {
   assert.ok(live.includes("revalidate: CATALOG_REVALIDATE_S, tag: CATALOG_TAG"));
   assert.ok(live.includes("revalidate: DETAIL_REVALIDATE_S,"));
   assert.ok(live.includes("tag: DETAIL_TAG"));
+  assert.ok(live.includes("revalidate: SOURCE_TIMING_REVALIDATE_S"));
+  assert.ok(live.includes("tag: SOURCE_TIMING_TAG"), "page reads must be purgeable too");
+  assert.ok(live.includes("export async function fetchSourceTiming("));
+  assert.ok(live.includes("findSlotTimings(html"), "the page reader must stay a pure parse");
 
   // Every catalogue page read — first page, the parallel burst, the cursor loop —
   // must go through the cached options, or one of them still hammers the origin.
@@ -142,9 +155,10 @@ const ok = (label) => {
   const route = read("app/api/admin/refresh/route.ts");
   assert.ok(route.includes("revalidateTag(CATALOG_TAG)"));
   assert.ok(route.includes("revalidateTag(DETAIL_TAG)"));
+  assert.ok(route.includes("revalidateTag(SOURCE_TIMING_TAG)"));
   assert.ok(route.includes("clearLiveCache()"));
   assert.ok(route.includes("invalidateDataset()"));
-  ok("admin refresh drops the in-process caches and both data-cache tags");
+  ok("admin refresh drops the in-process caches and all three data-cache tags");
 }
 
 /* ------------------------------------------- 6. pages stay dynamic, by design */

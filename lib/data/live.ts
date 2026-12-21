@@ -8,8 +8,11 @@ import {
   DETAIL_MEMORY_TTL_MS,
   DETAIL_REVALIDATE_S,
   DETAIL_TAG,
+  SOURCE_TIMING_REVALIDATE_S,
+  SOURCE_TIMING_TAG,
   isFresh,
 } from "@/lib/data/cache-policy";
+import { findSlotTimings, type TimingEvidence } from "@/lib/data/source-timing";
 import { SITE } from "@/lib/site";
 import type { RawRecord } from "@/lib/data/types";
 
@@ -73,6 +76,29 @@ async function requestJson<T>(url: string, options: RequestOptions = {}): Promis
       throw new Error(`upstream responded ${response.status}`);
     }
     return (await response.json()) as T;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/** Same options, but the body stays text — the timing reader parses HTML. */
+async function requestText(url: string, options: RequestOptions = {}): Promise<string> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), options.timeoutMs ?? REQUEST_TIMEOUT_MS);
+  try {
+    const response = await fetch(url, {
+      signal: controller.signal,
+      next: {
+        revalidate: options.revalidate ?? DETAIL_REVALIDATE_S,
+        tags: options.tag ? [options.tag] : [],
+      },
+      headers: {
+        accept: "text/html,application/xhtml+xml",
+        "user-agent": `PersonaTemplate/1.0 (+${SITE.repo})`,
+      },
+    });
+    if (!response.ok) throw new Error(`upstream responded ${response.status}`);
+    return await response.text();
   } finally {
     clearTimeout(timer);
   }
@@ -177,6 +203,31 @@ export async function fetchLiveDetail(
     if (!data || typeof data !== "object") return null;
     rememberDetail(id, data);
     return data;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Read a template page once and look for the per-slot schedule it may embed.
+ *
+ * This is opportunistic on purpose: the catalog endpoints never publish timing,
+ * so the only honest source is the page itself, and only when that page actually
+ * carries a structure block. Anything else — a slow page, a blocked read, a page
+ * with no structure — returns `null` and the workbench keeps its even tiling.
+ */
+export async function fetchSourceTiming(
+  url: string,
+  options: { slots: number | null; durationS: number | null; timeoutMs?: number },
+): Promise<TimingEvidence | null> {
+  if (!url || !options.slots || options.slots < 2) return null;
+  try {
+    const html = await requestText(url, {
+      timeoutMs: options.timeoutMs ?? 4000,
+      revalidate: SOURCE_TIMING_REVALIDATE_S,
+      tag: SOURCE_TIMING_TAG,
+    });
+    return findSlotTimings(html, { slots: options.slots, durationS: options.durationS });
   } catch {
     return null;
   }

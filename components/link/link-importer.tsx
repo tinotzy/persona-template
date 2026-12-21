@@ -351,6 +351,7 @@ export function LinkImporter() {
             durationS={durationSafe}
             appLabel={draft.appLabel}
             previewUrl={draft.previewUrl}
+            sourceTiming={false}
             sourceEditorUrl={draft.sourceUrl}
           />
         </section>

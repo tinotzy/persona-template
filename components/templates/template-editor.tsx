@@ -57,6 +57,8 @@ interface TemplateEditorProps {
   appLabel: string;
   /** The template's own published preview, used as a reference next to the canvas. */
   previewUrl?: string | null;
+  /** Set false for drafts that have no catalog record to look timing up for. */
+  sourceTiming?: boolean;
   sourceEditorUrl: string;
 }
 
@@ -118,6 +120,7 @@ export function TemplateEditor({
   durationS,
   appLabel,
   previewUrl = null,
+  sourceTiming = true,
   sourceEditorUrl,
 }: TemplateEditorProps) {
   const total = Math.max(1, Math.min(MAX_SLOTS, slotCount ?? MAX_SLOTS));
@@ -138,6 +141,15 @@ export function TemplateEditor({
    * neither the catalog nor the detail endpoint publishes per-slot timing.
    */
   const [pacing, setPacing] = useState<number[] | null>(null);
+  /**
+   * Where the pacing came from, as far as this session knows. `idle` while the
+   * lookup is still in flight, `none` when the source publishes no schedule —
+   * both states are printed, so a manual schedule never looks automatic.
+   */
+  const [timingState, setTimingState] = useState<
+    "idle" | "loading" | "source" | "none"
+  >(sourceTiming ? "idle" : "none");
+  const pacingTouchedRef = useRef(false);
   const [transforms, setTransforms] = useState<Array<SlotTransform | null>>([]);
   const [timeS, setTimeS] = useState(0);
   const [quality, setQuality] = useState<Quality>("1080");
@@ -586,10 +598,43 @@ export function TemplateEditor({
     }
   };
 
+  /* --------------------------------------------------- pacing from the source */
+
+  useEffect(() => {
+    if (!sourceTiming || total < 2) return;
+    let alive = true;
+    setTimingState("loading");
+    fetch(`/api/timing/${encodeURIComponent(templateId)}`, {
+      headers: { accept: "application/json" },
+    })
+      .then(async (response) => (response.ok ? ((await response.json()) as unknown) : null))
+      .then((payload) => {
+        if (!alive) return;
+        const durations = (payload as { timing?: { durations?: unknown } } | null)?.timing
+          ?.durations;
+        const usable =
+          Array.isArray(durations) && durations.length >= 2 && durations.length === total;
+        // A schedule read from the page never overwrites one the visitor typed.
+        if (usable && !pacingTouchedRef.current) {
+          setPacing(durations as number[]);
+          setTimingState("source");
+          return;
+        }
+        setTimingState("none");
+      })
+      .catch(() => {
+        if (alive) setTimingState("none");
+      });
+    return () => {
+      alive = false;
+    };
+  }, [sourceTiming, templateId, total]);
+
   /* --------------------------------------------------------------- pacing */
 
   /** Start editing from whatever is on screen, so typing tweaks rather than resets. */
   const editSlotSeconds = (index: number, seconds: number) => {
+    pacingTouchedRef.current = true;
     // Clearing the field or typing a zero must not snap the slot to its minimum.
     if (!Number.isFinite(seconds) || seconds <= 0) return;
     const next = plan.slotDurations.slice();
@@ -600,6 +645,7 @@ export function TemplateEditor({
   };
 
   const resetPacing = () => {
+    pacingTouchedRef.current = true;
     setPacing(null);
     setResult(null);
     setExportError(null);
@@ -994,9 +1040,11 @@ export function TemplateEditor({
               </span>
             </div>
             <p className="mt-1 text-[10.5px] leading-relaxed text-ink-mute">
-              Default-nya durasi dibagi rata. Samakan angka ini dengan irama preview template
-              di bawah canvas kalau mau lebih mirip — pacing asli memang nggak diterbitkan
-              sumbernya, jadi nilainya diisi tangan.
+              {timingState === "source"
+                ? "Angka ini dibaca dari struktur di halaman sumbernya — irama aslinya, bukan bagi rata. Boleh diubah."
+                : timingState === "loading" || timingState === "idle"
+                  ? "Lagi cek apakah halaman sumbernya menerbitkan timing per slot…"
+                  : "Halaman sumbernya nggak menerbitkan timing per slot, jadi angka ini bagi rata. Samakan dengan irama preview di bawah canvas kalau mau lebih mirip."}
             </p>
             <div className="mt-2 grid grid-cols-4 gap-1.5">
               {plan.slotDurations.map((seconds, index) => (

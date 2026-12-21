@@ -28,7 +28,9 @@ export const metadata: Metadata = {
   alternates: { canonical: "/" },
 };
 
-export const revalidate = 300;
+// Home reads the live catalog at request time (see lib/data/dataset.ts), so it is
+// rendered on demand instead of being frozen into a build-time snapshot.
+export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
   const [dataset, stats, catalog, featured, editorial] = await Promise.all([

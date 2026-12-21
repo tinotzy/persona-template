@@ -3,7 +3,9 @@ import type { MetadataRoute } from "next";
 import { getCatalog, getDataset } from "@/lib/data/dataset";
 import { absoluteUrl } from "@/lib/site";
 
-export const revalidate = 3600;
+// The catalog is read with `cache: "no-store"`, so this route can never be prerendered.
+// Declaring it dynamic keeps the build from treating that as a failed snapshot render.
+export const dynamic = "force-dynamic";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const [catalog, dataset] = await Promise.all([getCatalog(), getDataset()]);

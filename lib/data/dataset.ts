@@ -34,6 +34,23 @@ function sanitizeMessage(error: unknown): string {
   return "unknown error";
 }
 
+/**
+ * Next signals "this route cannot be static because it used no-store" by throwing a
+ * DynamicServerError. That is not an upstream outage, so it must never be swallowed
+ * here — swallowing it during a prerender would bake the bundled snapshot into the
+ * static HTML and leave the page stuck in fallback mode.
+ */
+function isDynamicUsageError(error: unknown): boolean {
+  return (
+    typeof error === "object" &&
+    error !== null &&
+    (error as { digest?: unknown }).digest === "DYNAMIC_SERVER_USAGE"
+  );
+}
+
+/** A failed live read is retried quickly instead of pinning the snapshot for minutes. */
+const DEGRADED_TTL_MS = 20 * 1000;
+
 async function buildDataset(): Promise<Dataset> {
   const overrides: Overrides = await readOverrides();
 
@@ -61,6 +78,7 @@ async function buildDataset(): Promise<Dataset> {
       capturedAt = new Date().toISOString();
       upstreamTotal = live.total;
     } catch (error) {
+      if (isDynamicUsageError(error)) throw error;
       degraded = true;
       notice = `Sumber live nggak bisa dihubungi (${sanitizeMessage(error)}). Untuk sekarang yang disajikan snapshot bawaan.`;
     }
@@ -147,7 +165,7 @@ async function dataset(): Promise<Dataset> {
     return moduleCache.value;
   }
   const value = await buildDataset();
-  moduleCache = { value, at: Date.now() };
+  moduleCache = { value, at: Date.now() - (value.meta.degraded ? cacheTtl() - DEGRADED_TTL_MS : 0) };
   return value;
 }
 

@@ -8,6 +8,7 @@ import assert from "node:assert/strict";
 const { needsDetail, selectEnrichTargets, applyDetail, enrichTemplates, mapWithConcurrency, ENRICH_LIMIT } =
   await import("../lib/data/enrich.ts");
 const { normalizeTemplate } = await import("../lib/data/normalize.ts");
+const { createDetailCache } = await import("../lib/data/detail-cache.ts");
 
 let checks = 0;
 const ok = (name, fn) => {
@@ -163,6 +164,98 @@ ok("enrichTemplates swallows loader failures", async () => {
     },
   });
   assert.equal(out[0], templates[0]);
+});
+
+ok("detail payloads are remembered for a while, then forgotten", () => {
+  let clock = 1_000_000;
+  const cache = createDetailCache({ ttlMs: 1000, max: 3, now: () => clock });
+
+  assert.equal(cache.peek("166"), null, "nothing is known at the start");
+  cache.set("166", { id: "166", tiktokUsername: "prstsean" });
+  assert.equal(cache.peek("166").tiktokUsername, "prstsean");
+  assert.equal(cache.has("166"), true);
+  assert.equal(cache.size(), 1);
+
+  // peek() never extends the window: after the TTL the payload is gone.
+  clock += 999;
+  assert.equal(cache.has("166"), true);
+  clock += 2;
+  assert.equal(cache.peek("166"), null);
+  assert.equal(cache.has("166"), false);
+  assert.equal(cache.size(), 0);
+
+  // A failed read is not a fact: null/undefined are never remembered.
+  cache.set("38", null);
+  cache.set("38", undefined);
+  assert.equal(cache.size(), 0);
+
+  // Ids are normalised to strings, because one comes from a URL and one from JSON.
+  cache.set(9124, { id: "9124" });
+  assert.deepEqual(cache.peek("9124"), { id: "9124" });
+
+});
+
+ok("the detail cache is bounded and forgets the oldest row first", () => {
+  let clock = 5_000_000;
+  const cache = createDetailCache({ ttlMs: 10_000, max: 2, now: () => clock });
+
+  cache.set("a", { id: "a" });
+  clock += 1;
+  cache.set("b", { id: "b" });
+  clock += 1;
+  cache.set("c", { id: "c" });
+
+  // Cap is 2, so the oldest (a) had to go; the newest two survive in order.
+  assert.equal(cache.size(), 2);
+  assert.equal(cache.has("a"), false);
+  assert.equal(cache.has("b"), true);
+  assert.equal(cache.has("c"), true);
+
+  // Re-setting an entry refreshes its age, so it is no longer the oldest.
+  clock += 1;
+  cache.set("b", { id: "b", refreshed: true });
+  clock += 1;
+  cache.set("d", { id: "d" });
+  assert.equal(cache.has("b"), true, "a refreshed entry is not the oldest any more");
+  assert.equal(cache.has("c"), false);
+  assert.equal(cache.peek("b").refreshed, true);
+
+  // size() reports live entries only, and clear() empties everything.
+  clock += 20_000;
+  assert.equal(cache.size(), 0);
+  cache.set("x", { id: "x" });
+  assert.equal(cache.size(), 1);
+  cache.clear();
+  assert.equal(cache.size(), 0);
+  assert.equal(cache.peek("x"), null);
+
+});
+
+ok("a rebuilt catalog keeps the detail rows it already read", () => {
+  // This is the behaviour that raises coverage: the same cache instance is consulted
+  // while the dataset is rebuilt every few minutes.
+  let clock = 9_000_000;
+  const cache = createDetailCache({ ttlMs: 60_000, max: 10, now: () => clock });
+  cache.set("166", { id: "166", tiktokUsername: "prstsean", related: [{ id: "9124" }] });
+
+  const catalogueRow = normalizeTemplate(
+    { id: "166", title: "JJ AM 3 FOTO KECE", app: "capcut", slots: 3 },
+    { upstream: UPSTREAM, order: 0, relationOnly: false },
+  );
+  assert.equal(needsDetail(catalogueRow), true, "the catalog row alone has no detail");
+
+  // Rebuild #2: the remembered payload is merged without a request.
+  const merged = applyDetail(catalogueRow, cache.peek("166"), UPSTREAM);
+  assert.equal(merged.detailSynced, true);
+  assert.equal(merged.creatorHandle, "prstsean");
+  assert.equal(needsDetail(merged), false, "so the next render enriches a different row");
+  assert.deepEqual(selectEnrichTargets([merged]), []);
+
+  // Once the payload expires, the row is a candidate again — the cache is a memory,
+  // not a source of truth.
+  clock += 61_000;
+  assert.equal(cache.peek("166"), null);
+
 });
 
 console.log(`\n${checks} groups passed`);

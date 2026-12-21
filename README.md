@@ -95,6 +95,13 @@ effect:
   tabbable, arrows move by a cell (three columns), Home/End jump to the ends, and walking
   parks the playhead so the framing panel follows the tile you land on. Focus rings sit
   inside the tile (`outline-offset: -3px`) because the tile is clipped by `overflow-hidden`.
+- **Detail reads that keep paying off** — `lib/data/detail-cache.ts` remembers the detail
+  payloads a render managed to read (30 min TTL, 600 entries, oldest-first eviction). Because a
+  remembered row is already merged, `needsDetail()` skips it and the next render spends its limited
+  reads on records that still have none — so creator, song credit and relations spread through the
+  catalog instead of resetting to the same first screenful after every rebuild. Honest limits: this
+  lives in one server instance's memory, so a cold start begins at the top again, and nothing is
+  persisted — a frozen copy of upstream would be a lie once the source changes.
 - **Pacing per slot** — passing `slotDurations` to `planOf()` (and to `frameAt()` via
   `FrameEnv`) replaces even tiling with an explicit schedule: the workbench exposes one number
   input per slot so the rhythm can be matched against the template's own preview, and the
@@ -442,7 +449,7 @@ tools/scraper.js             standalone Templary v5 scraper (public pages, JSON 
 Executed in this workspace:
 
 - `npm install`, `npm run typecheck`, `npm run lint`, `npm run build` — all clean.
-- `npm run check:enrich` (10 groups — which rows get a detail read, merge priority, failed
+- `npm run check:enrich` (13 groups — which rows get a detail read, merge priority, failed
   reads leaving rows untouched, relation fallback, order-preserving concurrency cap).
 - `npm run check:timing` (11 groups — embedded JSON in `__NEXT_DATA__` / `application/json` /
   flight chunks, media-only collection with the key it lived under, count/runtime/overlap

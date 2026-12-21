@@ -24,6 +24,7 @@ import {
   withDetails,
 } from "@/lib/data/dataset";
 import { jsonLdScript } from "@/lib/json-ld";
+import { MAX_PLAN_SLOTS } from "@/lib/render/engine";
 import { describeTemplate } from "@/lib/data/query";
 import {
   formatDimensions,
@@ -445,7 +446,7 @@ export default async function TemplateDetailPage({ params }: PageProps) {
           title="Pakai dengan fotomu"
           description={
             template.slots === null
-              ? `Record ini nggak menerbitkan jumlah slot. Masukkan fotomu sampai 12 frame di ${template.ratio ?? "rasio sumbernya"}, cek pacing-nya, lalu export klipnya — semua di browser. Workbench merender versi Persona: transisi dan teks asli template cuma ada di project ${appName}.`
+              ? `Record ini nggak menerbitkan jumlah slot. Masukkan fotomu sampai ${MAX_PLAN_SLOTS} frame di ${template.ratio ?? "rasio sumbernya"}, cek pacing-nya, lalu export klipnya — semua di browser. Workbench merender versi Persona: transisi dan teks asli template cuma ada di project ${appName}.`
               : `Masukkan fotomu ke ${template.slots} slot yang terbit, cek pacing di ${template.ratio ?? "rasio sumbernya"}, lalu export klipnya. Rendering terjadi di perangkatmu, bukan di server kami — dan transisi serta teks asli template cuma ada di project ${appName}.`
           }
         />

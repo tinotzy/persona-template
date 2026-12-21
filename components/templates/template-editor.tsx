@@ -31,6 +31,7 @@ import {
 } from "@/lib/editor/timeline";
 import {
   MAX_CLIP_S,
+  MAX_PLAN_SLOTS,
   MAX_SLOT_S,
   MIN_SLOT_S,
   PRESETS,
@@ -81,7 +82,6 @@ interface ExportResult {
 
 type Quality = "720" | "1080" | "source";
 
-const MAX_SLOTS = 12;
 const FRAMING = { zoom: 1, offsetX: 0, offsetY: 0 } as const;
 
 function formatClock(seconds: number): string {
@@ -123,7 +123,8 @@ export function TemplateEditor({
   sourceTiming = true,
   sourceEditorUrl,
 }: TemplateEditorProps) {
-  const total = Math.max(1, Math.min(MAX_SLOTS, slotCount ?? MAX_SLOTS));
+  // The catalog publishes up to 27 slots; capping lower silently dropped slots.
+  const total = Math.max(1, Math.min(MAX_PLAN_SLOTS, slotCount ?? MAX_PLAN_SLOTS));
   const aspect = clampAspect(aspectOf(width, height, ratio));
   const size = useMemo(() => canvasSize(aspect), [aspect]);
   const baseLength = clipLengthOf(durationS, total);

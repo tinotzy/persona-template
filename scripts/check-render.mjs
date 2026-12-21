@@ -4,6 +4,7 @@
  * Run with: node --experimental-strip-types scripts/check-render.mjs
  */
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 
 const engine = await import("../lib/render/engine.ts");
 const {
@@ -420,6 +421,37 @@ ok("frames follow the custom schedule, not even tiling", () => {
   const even = frameAt({ ...baseEnv, durationS: 9 }, 1.5);
   assert.equal(even.meta.index, 0);
   assert.deepEqual(frameAt({ ...baseEnv, durationS: 9 }, 1.5), even);
+});
+
+ok("the slot ceiling is shared, so wide templates keep every slot", () => {
+  assert.equal(MAX_PLAN_SLOTS, 30);
+
+  // #267 publishes 15 slots and #38 publishes 27; both must survive planning.
+  for (const count of [15, 27]) {
+    const wide = planOf("slab-cut", { slotCount: count, durationS: 40.2 });
+    assert.equal(wide.slotCount, count);
+    assert.equal(wide.segments.length, count);
+    assert.equal(wide.slotDurations.length, count);
+    const last = wide.segments[count - 1];
+    assert.equal(locate(wide, last.start + 0.01).index, count - 1, `${count} slots must all be reachable`);
+  }
+
+  // Past the ceiling it clamps rather than throwing.
+  assert.equal(planOf("slab-cut", { slotCount: 99, durationS: 10 }).slotCount, MAX_PLAN_SLOTS);
+
+  // A 27-entry pacing list is legitimate input, not a reason to fall back.
+  const paced = planOf("slab-cut", {
+    slotCount: 27,
+    durationS: 27,
+    slotDurations: Array.from({ length: 27 }, () => 1),
+  });
+  assert.equal(paced.custom, true);
+  assert.equal(paced.slotCount, 27);
+
+  // The workbench must not reintroduce a local cap below the engine's.
+  const source = readFileSync(new URL("../components/templates/template-editor.tsx", import.meta.url), "utf8");
+  assert.ok(!/const MAX_SLOTS = \d+/.test(source), "the workbench must not define its own slot cap");
+  assert.ok(source.includes("MAX_PLAN_SLOTS"), "the workbench uses the engine ceiling");
 });
 
 console.log(`\n${checks} groups passed`);

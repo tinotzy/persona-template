@@ -284,8 +284,8 @@ asserts every catalogue read site actually passes the cached options.
 ### Honest data notes
 
 - Production runs in `live` mode, so the catalog mirrors the upstream index as it is now:
-  **479 records** at the time of writing (CapCut 21, Alight Motion 458). Coverage is therefore
-  complete while upstream is reachable; when it is not, the bundled snapshot (124 records from
+  **601 records** at the time of writing (CapCut 22, Alight Motion 579). Coverage is therefore
+  complete while upstream is reachable; when it is not, the bundled snapshot (83 records from
   2026-12-19) takes over and the provenance panel says so.
 - The upstream API publishes **no publish dates and no view counts**. Therefore "newest" and
   "most popular" sorting are intentionally absent, and the home page labels its newest slice
@@ -425,23 +425,24 @@ Executed in this workspace:
   source detection, meta/entity parsing, ISO durations, ratio mapping, CapCut and Alight
   drafts, oEmbed drafts with caption template links, title de-branding + app inference,
   metadata-free pages),
-  `npm run check:render` (14 groups — schedule
+  `npm run check:render` (15 groups — schedule
   tiling, easing, preset determinism, frame stability, op bounds and canvas coverage, each
   transition kind, empty slots, clamping, edge-case records, chrome/seed variation,
   per-slot framing staying covered at any zoom/pan, custom pacing following its seconds exactly,
-  pacing input clamping/scaling/validation, and frames honouring the custom schedule).
+  pacing input clamping/scaling/validation, frames honouring the custom schedule, and the shared
+  30-slot ceiling keeping every slot of a 15- or 27-slot template reachable).
 - Routes render `200`: `/`, `/explore`, `/capcut`, `/alight-motion`, `/search?q=…`, `/t/166`,
   `/t/1517` (relation-only record), `/sitemap.xml`, `/robots.txt`, `/opengraph-image`.
-- Snapshot mode: `/api/templates` returns 124 records with facets; `?q=jj` → 14 matches;
+- Snapshot mode: `/api/templates` returns 83 records with facets; `?q=jj` → 14 matches;
   `?app=capcut&duration=15-30` → 13; unknown ID → `404`.
-- Live mode on the deployment: `/api/templates?limit=1` reports `total: 479`, `meta.source: "live"`
+- Live mode on the deployment: `/api/templates?limit=1` reports `total: 601`, `meta.source: "live"`
   and facets CapCut 21 / Alight Motion 458; `/t/208` resolves the creator handle from the live
   detail payload; `/explore?app=capcut` lists 21 records.
 - Filtering/sorting/pagination, empty states and the random action are exercised through the API.
 - Admin: wrong password → `401`; correct password → signed cookie; `/admin` renders statistics;
   featured toggle persists to `.data/overrides.json` and changes `/api/templates?featured=1`
   from 8 to 7; invalid import → `422`; valid import switches the site to 2 records; reset restores
-  the snapshot (124 records / 8 picks); unauthenticated admin API → `401`.
+  the snapshot (83 records / 8 picks); unauthenticated admin API → `401`.
 - Unknown template IDs render the custom 404 UI with `noindex` (Next streaming responses keep a
   200 status while still returning the not-found document).
 

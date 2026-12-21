@@ -22,7 +22,7 @@ export async function POST() {
     }
     console.error("[api/admin/reset] failed", error);
     return NextResponse.json(
-      { error: "write_failed", message: "The reset could not be persisted." },
+      { error: "write_failed", message: "Reset nggak bisa disimpan." },
       { status: 500 },
     );
   }

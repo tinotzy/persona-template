@@ -12,7 +12,7 @@ import { formatCount } from "@/lib/format";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Manage templates",
+  title: "Kelola template",
   robots: { index: false, follow: false },
 };
 
@@ -58,17 +58,17 @@ export default async function AdminTemplatesPage({
     <div className="space-y-5">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="eyebrow text-ink-mute">Templates</p>
-          <h1 className="mt-2 text-display-sm">Catalog manager</h1>
+          <p className="eyebrow text-ink-mute">Template</p>
+          <h1 className="mt-2 text-display-sm">Manajer katalog</h1>
           <p className="mt-2 max-w-2xl text-sm text-ink-mute">
-            Feature a record, hide it from the public catalog, or search by title,
-            id or creator. {store.writable ? "" : "Changes require a writable store."}
+            Tandai record jadi pilihan editor, sembunyikan dari katalog publik, atau cari
+            berdasarkan judul, id, atau kreator. {store.writable ? "" : "Perubahan butuh penyimpanan yang bisa ditulis."}
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <span className="tag bg-ink text-paper">{formatCount(catalog.length)} total</span>
-          <span className="tag bg-yellow">{formatCount(dataset.templates.filter((t) => t.featured).length)} picks</span>
-          <span className="tag bg-coral">{formatCount(hiddenSet.size)} hidden</span>
+          <span className="tag">{formatCount(catalog.length)} total</span>
+          <span className="tag">{formatCount(dataset.templates.filter((t) => t.featured).length)} pilihan</span>
+          <span className="tag">{formatCount(hiddenSet.size)} disembunyikan</span>
         </div>
       </header>
 
@@ -82,25 +82,25 @@ export default async function AdminTemplatesPage({
             type="search"
             name="q"
             defaultValue={term}
-            placeholder="SEARCH TITLE, ID OR CREATOR"
-            aria-label="Search templates"
+            placeholder="CARI JUDUL, ID, ATAU KREATOR"
+            aria-label="Cari template"
             className="field pl-10"
           />
         </div>
         <button type="submit" className="btn btn-primary h-11">
-          Search
+          Cari
         </button>
         {term ? (
           <Link href="/admin/templates" className="btn btn-ghost h-11">
-            Clear
+            Bersihkan
           </Link>
         ) : null}
       </form>
 
       <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-ink-mute">
         {filtered.length === 0
-          ? "No records match that search"
-          : `Showing ${(page - 1) * PAGE_SIZE + 1}–${Math.min(page * PAGE_SIZE, filtered.length)} of ${filtered.length}`}
+          ? "Nggak ada record yang cocok"
+          : `Menampilkan ${(page - 1) * PAGE_SIZE + 1}–${Math.min(page * PAGE_SIZE, filtered.length)} dari ${filtered.length}`}
       </p>
 
       <ul className="divide-y divide-line rounded-xl border border-line bg-paper shadow-card">
@@ -128,8 +128,8 @@ export default async function AdminTemplatesPage({
                   {template.title}
                 </Link>
                 <p className="mt-0.5 font-mono text-[9px] uppercase tracking-[0.12em] text-ink-mute">
-                  #{template.id} · {template.appLabel} · {template.ratio ?? "ratio n/a"} ·{" "}
-                  {template.slots === null ? "slots n/a" : `${template.slots} slots`}
+                  #{template.id} · {template.appLabel} · {template.ratio ?? "rasio n/a"} ·{" "}
+                  {template.slots === null ? "slot n/a" : `${template.slots} slot`}
                   {template.creatorHandle ? ` · @${template.creatorHandle}` : ""}
                 </p>
               </div>
@@ -147,28 +147,28 @@ export default async function AdminTemplatesPage({
 
       {filtered.length === 0 ? (
         <p className="rounded-xl border border-line bg-paper p-6 text-sm text-ink-mute">
-          Nothing matched “{term}”. Try a template id (for example 166) or a creator
-          handle.
+          Nggak ada yang cocok dengan “{term}”. Coba id template (misalnya 166) atau
+          handle kreator.
         </p>
       ) : null}
 
       {pageCount > 1 ? (
-        <nav aria-label="Pagination" className="flex flex-wrap items-center justify-between gap-3">
+        <nav aria-label="Navigasi halaman" className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex gap-2">
             {page > 1 ? (
               <Link href={pageHref(page - 1)} className="btn btn-paper h-10">
-                Previous
+                Sebelumnya
               </Link>
             ) : null}
             {page < pageCount ? (
               <Link href={pageHref(page + 1)} className="btn btn-paper h-10">
-                Next
+                Berikutnya
                 <ArrowRight className="h-3.5 w-3.5" strokeWidth={3} />
               </Link>
             ) : null}
           </div>
           <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-ink-mute">
-            Page {page} / {pageCount}
+            Halaman {page} / {pageCount}
           </p>
         </nav>
       ) : null}

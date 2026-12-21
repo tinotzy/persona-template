@@ -17,14 +17,14 @@ export function RefreshButton() {
       const data = (await response.json().catch(() => null)) as
         | { records?: number; mode?: string; message?: string }
         | null;
-      if (!response.ok) throw new Error(data?.message ?? "Refresh failed.");
+      if (!response.ok) throw new Error(data?.message ?? "Gagal menyegarkan katalog.");
       setStatus("done");
-      setMessage(`${data?.records ?? 0} records · ${data?.mode ?? "snapshot"}`);
+      setMessage(`${data?.records ?? 0} record · ${data?.mode ?? "snapshot"}`);
       router.refresh();
       window.setTimeout(() => setStatus("idle"), 2500);
     } catch (error) {
       setStatus("error");
-      setMessage(error instanceof Error ? error.message : "Refresh failed.");
+      setMessage(error instanceof Error ? error.message : "Gagal menyegarkan katalog.");
     }
   };
 
@@ -41,7 +41,7 @@ export function RefreshButton() {
         ) : (
           <RefreshCw className="h-4 w-4" strokeWidth={2.8} />
         )}
-        Refresh catalog
+        Segarkan katalog
       </button>
       {message ? (
         <p className="font-mono text-[9px] uppercase tracking-[0.12em] text-ink-mute">{message}</p>

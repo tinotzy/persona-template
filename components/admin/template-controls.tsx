@@ -35,11 +35,11 @@ export function TemplateControls({ id, featured, hidden, writable }: TemplateCon
         const data = (await response.json().catch(() => null)) as
           | { message?: string }
           | null;
-        throw new Error(data?.message ?? "Could not save that change.");
+        throw new Error(data?.message ?? "Perubahan nggak bisa disimpan.");
       }
       startTransition(() => router.refresh());
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Could not save that change.");
+      setError(cause instanceof Error ? cause.message : "Perubahan nggak bisa disimpan.");
     } finally {
       setBusy(null);
     }
@@ -55,17 +55,17 @@ export function TemplateControls({ id, featured, hidden, writable }: TemplateCon
           aria-pressed={featured}
           className={cn(
             "inline-flex items-center gap-1 rounded-xl border border-line px-2 py-1 font-mono text-[9px] uppercase tracking-[0.12em] transition-colors",
-            featured ? "bg-yellow" : "bg-paper hover:bg-paper-dim",
+            featured ? "border-ink bg-paper-dim text-ink" : "bg-paper hover:bg-paper-dim",
             !writable && "cursor-not-allowed opacity-50",
           )}
-          title={writable ? "Toggle editor's pick" : "No writable store configured"}
+          title={writable ? "Tandai sebagai pilihan editor" : "Penyimpanan nggak bisa ditulis"}
         >
           {busy === "featured" ? (
             <Loader2 className="h-3 w-3 animate-spin" strokeWidth={3} />
           ) : (
             <Star className="h-3 w-3" strokeWidth={3} fill={featured ? "currentColor" : "none"} />
           )}
-          Pick
+          Pilih
         </button>
         <button
           type="button"
@@ -74,10 +74,10 @@ export function TemplateControls({ id, featured, hidden, writable }: TemplateCon
           aria-pressed={hidden}
           className={cn(
             "inline-flex items-center gap-1 rounded-xl border border-line px-2 py-1 font-mono text-[9px] uppercase tracking-[0.12em] transition-colors",
-            hidden ? "bg-coral" : "bg-paper hover:bg-paper-dim",
+            hidden ? "border-coral/60 bg-coral/30 text-ink" : "bg-paper hover:bg-paper-dim",
             !writable && "cursor-not-allowed opacity-50",
           )}
-          title={writable ? "Toggle visibility" : "No writable store configured"}
+          title={writable ? "Ubah visibilitas" : "Penyimpanan nggak bisa ditulis"}
         >
           {busy === "hidden" ? (
             <Loader2 className="h-3 w-3 animate-spin" strokeWidth={3} />
@@ -86,7 +86,7 @@ export function TemplateControls({ id, featured, hidden, writable }: TemplateCon
           ) : (
             <Eye className="h-3 w-3" strokeWidth={3} />
           )}
-          {hidden ? "Hidden" : "Visible"}
+          {hidden ? "Disembunyikan" : "Tampil"}
         </button>
       </div>
       {error ? <p className="max-w-[220px] text-right text-[10px] text-coral-deep">{error}</p> : null}

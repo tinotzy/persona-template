@@ -22,14 +22,14 @@ export async function POST(request: Request) {
     body = await request.json();
   } catch {
     return NextResponse.json(
-      { error: "invalid_body", message: "Expected a JSON body." },
+      { error: "invalid_body", message: "Butuh body JSON." },
       { status: 400 },
     );
   }
 
   if (!body || typeof body !== "object") {
     return NextResponse.json(
-      { error: "invalid_body", message: "Expected a JSON object." },
+      { error: "invalid_body", message: "Butuh objek JSON." },
       { status: 400 },
     );
   }
@@ -52,7 +52,7 @@ export async function POST(request: Request) {
       return NextResponse.json(
         {
           error: "unknown_ids",
-          message: `These ids are not in the catalog: ${unknown.slice(0, 8).join(", ")}`,
+          message: `Id ini nggak ada di katalog: ${unknown.slice(0, 8).join(", ")}`,
         },
         { status: 422 },
       );
@@ -72,7 +72,7 @@ export async function POST(request: Request) {
       return NextResponse.json(
         {
           error: "unknown_ids",
-          message: `These ids are not in the catalog: ${unknown.slice(0, 8).join(", ")}`,
+          message: `Id ini nggak ada di katalog: ${unknown.slice(0, 8).join(", ")}`,
         },
         { status: 422 },
       );
@@ -121,7 +121,7 @@ export async function POST(request: Request) {
     }
     console.error("[api/admin/overrides] failed", error);
     return NextResponse.json(
-      { error: "write_failed", message: "The change could not be saved." },
+      { error: "write_failed", message: "Perubahan nggak bisa disimpan." },
       { status: 500 },
     );
   }

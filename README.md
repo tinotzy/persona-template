@@ -73,6 +73,11 @@ effect:
   second — adopts the schedule when it arrives, and prints which of the three happened ("datang
   dari hasil scrape struktur project template ini", "dibaca dari struktur halaman sumbernya", or
   "nggak menerbitkan timing per slot"). A schedule the visitor typed is never overwritten.
+- **Indonesian copy, guarded** — everything a visitor or a screen reader hears is Indonesian,
+  including the quiet strings a screenshot never shows (`aria-label`, `eyebrow`, `placeholder`, and
+  the `label:` fields of spec/fact lists). `npm run check:copy` scans `app/` and `components/` for
+  those four shapes and fails on a small deny-list of English UI words; brand names, ratios and
+  loanwords ("Export", "Reset", "Preview MP4", "Template ID") are deliberately allowed.
 - **Export budget before recording** — `lib/editor/export-budget.ts` turns the output size and
   frame rate into the same bitrate the recorder asks for (`width × height × fps × 0.09`), so the
   workbench prints "≈ 29 MB · 5.6 Mbps · 1080×1920" *before* the visitor commits, and warns when an
@@ -447,6 +452,10 @@ Executed in this workspace:
   winning over a bundled one while a stale import never shadows a valid one, an imported block
   being sanitised before storage, and the import round trip keeping only the ranges it can use). The script
   registers `scripts/alias-hook.mjs`, which teaches plain Node the app's `@/…` alias.
+- `npm run check:copy` (3 groups — the detector catching the English that used to leak into
+  `aria-label` / `eyebrow` / `placeholder` / `label:` strings with correct line numbers, brand names
+  and Indonesian loanwords being left alone, and every screen-reader and spec label in `app/` and
+  `components/` being free of English UI words).
 - `npm run check:share` (4 groups — round trip and stable re-encoding, defaults staying out of
   the URL, broken/future/hostile hashes restoring nothing half-finished, and a 27-slot schedule
   surviving while absurd lengths are refused and long links stay pasteable).

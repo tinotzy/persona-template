@@ -142,7 +142,7 @@ export function SiteHeader({ recordCount }: { recordCount: number }) {
             className="fixed inset-x-0 bottom-0 top-16 z-40 overflow-y-auto border-t border-line bg-paper lg:hidden"
           >
             <div className="shell flex min-h-full flex-col py-6">
-              <nav aria-label="Mobile" className="divide-y divide-line border-y border-line">
+              <nav aria-label="Menu seluler" className="divide-y divide-line border-y border-line">
                 {NAV.map((item) => (
                   <Link
                     key={item.href}

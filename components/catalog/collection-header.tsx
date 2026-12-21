@@ -38,7 +38,7 @@ export function CollectionHeader({
         aria-hidden="true"
       />
       <div className="shell relative py-10 sm:py-12">
-        <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-2">
+        <nav aria-label="Navigasi halaman" className="flex flex-wrap items-center gap-2">
           <Link
             href="/"
             className="text-[12px] font-medium text-ink-mute hover:text-ink"

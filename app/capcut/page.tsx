@@ -42,13 +42,13 @@ export default async function CapCutPage({
         eyebrow="CapCut"
         title="Template CapCut"
         description={APP_META.capcut.blurb}
-        breadcrumb={[{ href: "/explore", label: "Catalog" }]}
+        breadcrumb={[{ href: "/explore", label: "Katalog" }]}
         facts={[
-          { label: "Templates held", value: formatCount(appItems.length) },
-          { label: "With MP4 preview", value: formatCount(withPreview) },
-          { label: "Ratios seen", value: ratios.length > 0 ? ratios.slice(0, 2).join(" · ") : "—" },
+          { label: "Template tersimpan", value: formatCount(appItems.length) },
+          { label: "Punya preview MP4", value: formatCount(withPreview) },
+          { label: "Rasio yang muncul", value: ratios.length > 0 ? ratios.slice(0, 2).join(" · ") : "—" },
           {
-            label: "Upstream total",
+            label: "Total di sumber",
             value:
               dataset.meta.upstreamTotal === null
                 ? "—"

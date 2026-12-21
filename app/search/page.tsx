@@ -28,14 +28,14 @@ export default async function SearchPage({
   return (
     <>
       <CollectionHeader
-        eyebrow="Search"
+        eyebrow="Pencarian"
         title={term ? `Hasil untuk “${term}”` : "Cari di indeks"}
         description="Pencarian mencocokkan judul, handle kreator, kredit lagu, dan ID template. Yang keluar cuma record yang memang ada di katalog."
         facts={[
-          { label: "Matches", value: formatCount(result.total) },
+          { label: "Hasil", value: formatCount(result.total) },
           { label: "CapCut", value: formatCount(stats.capcut) },
           { label: "Alight Motion", value: formatCount(stats.alightMotion) },
-          { label: "Records", value: formatCount(stats.total) },
+          { label: "Record", value: formatCount(stats.total) },
         ]}
       />
 

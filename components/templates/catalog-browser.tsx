@@ -292,7 +292,7 @@ export function CatalogBrowser({
                 type="button"
                 onClick={() => setSearchDraft("")}
                 className="absolute right-2 top-1/2 grid h-6 w-6 -translate-y-1/2 place-items-center rounded-xl border border-line bg-paper hover:bg-coral"
-                aria-label="Clear search"
+                aria-label="Hapus pencarian"
               >
                 <X className="h-3 w-3" strokeWidth={3} />
               </button>

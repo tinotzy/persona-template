@@ -157,7 +157,7 @@ export function SearchDialog({ open, onClose }: SearchDialogProps) {
       className="fixed inset-0 z-[70] flex items-start justify-center overflow-y-auto bg-ink/50 px-4 pb-10 pt-24 sm:pt-28"
       role="dialog"
       aria-modal="true"
-      aria-label="Search templates"
+      aria-label="Cari template"
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) onClose();
       }}

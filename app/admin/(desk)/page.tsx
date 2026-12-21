@@ -67,6 +67,10 @@ export default async function AdminOverviewPage() {
         <Stat label="Punya preview MP4" value={formatCount(stats.withPreview)} />
         <Stat label="Ada kredit kreator" value={formatCount(stats.withCreator)} />
         <Stat label="Payload detail" value={formatCount(dataset.meta.detailCount)} />
+        <Stat
+          label="Detail tersinkron"
+          value={`${formatCount(stats.detailSynced)}/${formatCount(stats.total)}`}
+        />
         <Stat label="Disembunyikan" value={formatCount(dataset.meta.hiddenCount)} />
       </section>
 

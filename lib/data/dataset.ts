@@ -9,7 +9,8 @@ import {
   readId,
 } from "@/lib/data/normalize";
 import { fetchLiveDetail, fetchLiveCatalog } from "@/lib/data/live";
-import { enrichTemplates, ENRICH_LIMIT } from "@/lib/data/enrich";
+import { applyDetail, enrichTemplates, ENRICH_LIMIT } from "@/lib/data/enrich";
+import { createDetailCache } from "@/lib/data/detail-cache";
 import { readOverrides } from "@/lib/data/overrides";
 import { bundledDetails, bundledTemplates, editorial, snapshotMeta } from "@/lib/data/snapshot";
 import type {
@@ -25,6 +26,13 @@ const configuredMode: "snapshot" | "live" =
   process.env.PERSONA_DATA_SOURCE === "live" ? "live" : "snapshot";
 
 let moduleCache: { value: Dataset; at: number } | null = null;
+
+/**
+ * Detail payloads read during this instance's lifetime. Long-lived on purpose: it is
+ * what lets enrichment walk deeper into the catalog instead of re-reading the same
+ * top rows after every rebuild (see lib/data/detail-cache.ts).
+ */
+const detailPayloads = createDetailCache<RawRecord>({ ttlMs: 30 * 60 * 1000, max: 600 });
 
 function cacheTtl(): number {
   return configuredMode === "live" ? 4 * 60 * 1000 : 20 * 1000;
@@ -197,12 +205,26 @@ export async function withDetails(templates: Template[]): Promise<Template[]> {
   const data = await getDataset();
   if (data.meta.mode !== "live") return templates;
 
-  return enrichTemplates(templates, {
+  // Rows whose detail we already hold are merged here, so the selection below spends
+  // its limited reads on records that have none yet.
+  const hydrated = templates.map((template) => {
+    if (template.detailSynced) return template;
+    const known = detailPayloads.peek(template.id);
+    return known ? applyDetail(template, known, SITE.upstream) : template;
+  });
+
+  return enrichTemplates(hydrated, {
     upstream: SITE.upstream,
     limit: ENRICH_LIMIT,
     // A card without a creator still renders, so a slow detail read is not worth
     // holding the page for; it simply stays blank and is retried next render.
-    load: (id) => fetchLiveDetail(id, { timeoutMs: 2500 }),
+    load: async (id) => {
+      const known = detailPayloads.peek(id);
+      if (known) return known;
+      const detail = await fetchLiveDetail(id, { timeoutMs: 2500 });
+      if (detail) detailPayloads.set(id, detail);
+      return detail;
+    },
   });
 }
 
@@ -212,7 +234,9 @@ export async function getTemplateById(id: string): Promise<Template | null> {
   if (!template || template.hidden) return null;
 
   if (data.meta.mode === "live" && !template.detailSynced) {
-    const detail = await fetchLiveDetail(id);
+    const cached = detailPayloads.peek(id);
+    const detail = cached ?? (await fetchLiveDetail(id));
+    if (detail && !cached) detailPayloads.set(id, detail);
     if (detail) {
       const enriched = normalizeTemplate(detail, {
         upstream: SITE.upstream,

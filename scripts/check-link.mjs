@@ -163,7 +163,7 @@ ok("CapCut page yields a complete draft", () => {
   assert.equal(draft.coverUrl, "https://cdn.example.com/capcut/166.webp");
   assert.equal(draft.previewUrl, "https://cdn.example.com/capcut/166.mp4");
   assert.equal(draft.slots, null, "slot count must never be invented");
-  assert.ok(draft.notes.some((note) => note.includes("slot count")));
+  assert.ok(draft.notes.some((note) => note.includes("slot foto")));
   assert.equal(draft.sourceHost, "capcut.com");
   assert.equal(draft.sourceKind, "capcut");
   assert.ok(draftIdFor(draft).startsWith("link-"));
@@ -179,7 +179,7 @@ ok("Alight Motion card uses twitter meta and strips entities", () => {
   assert.equal(draft.previewUrl, "https://cdn.example.com/am/59.mp4");
   assert.equal(draft.ratio, null);
   assert.equal(draft.durationS, null);
-  assert.ok(draft.notes.some((note) => note.includes("Runtime")));
+  assert.ok(draft.notes.some((note) => note.includes("Durasi")));
 });
 
 /* 8 — oEmbed drafts */
@@ -217,7 +217,7 @@ ok("title branding is peeled and the app is inferred", () => {
   assert.equal(draft.title, "#Ryzenzkidss: Pak Ko Di");
   assert.equal(draft.app, "alight-motion");
   assert.equal(draft.appLabel, "Alight Motion");
-  assert.ok(draft.notes.some((note) => note.includes("inferred")));
+  assert.ok(draft.notes.some((note) => note.includes("ditebak")));
 
   assert.equal(inferApp("other", "JJ template capcut", null), "capcut");
   assert.equal(inferApp("other", null, "preset dari Alight Motion"), "alight-motion");

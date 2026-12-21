@@ -114,19 +114,19 @@ export function linkRejectReason(raw: string): RejectReason | null {
 export function rejectMessage(reason: RejectReason): string {
   switch (reason) {
     case "empty":
-      return "Paste a link first.";
+      return "Tempel link dulu ya.";
     case "not_a_url":
-      return "That does not look like a full link — it should start with https://";
+      return "Itu kayaknya bukan link lengkap — harus mulai dengan https://";
     case "unsupported_protocol":
-      return "Only http(s) links can be read.";
+      return "Cuma link http(s) yang bisa dibaca.";
     case "has_credentials":
-      return "Links with a username or password inside are refused.";
+      return "Link yang ada username atau password-nya ditolak.";
     case "odd_port":
-      return "Only standard ports (80/443) are allowed.";
+      return "Cuma port standar (80/443) yang diizinkan.";
     case "private_host":
-      return "That host is on a private network, so it is refused.";
+      return "Host itu ada di jaringan privat, jadi ditolak.";
     default:
-      return "That link cannot be read.";
+      return "Link itu nggak bisa dibaca.";
   }
 }
 
@@ -439,20 +439,20 @@ export function draftFromHtml(rawUrl: string, html: string): LinkDraft {
   const notes: string[] = [];
 
   if (source.kind !== "capcut" && source.kind !== "alight-motion" && app !== "other") {
-    notes.push(`The app was inferred as ${appLabelFor(app)} from the page text, not from the link.`);
+    notes.push(`Aplikasinya ditebak ${appLabelFor(app)} dari teks halaman, bukan dari link.`);
   }
 
   if (source.kind === "tiktok" || source.kind === "youtube") {
     notes.push(
-      "The video page is not a template container, so this draft uses it as the source of truth for the title and cover only.",
+      "Halaman video bukan wadah template, jadi draft ini cuma memakai judul dan sampulnya sebagai rujukan.",
     );
   }
-  if (!title) notes.push("The page did not publish a title.");
-  if (!coverUrl) notes.push("No cover image was published.");
-  if (!previewUrl) notes.push("No MP4 preview was published.");
-  if (!durationS) notes.push("Runtime is not published — set it below.");
-  if (!width || !height) notes.push("Video dimensions are not published.");
-  notes.push("Photo slot count is not published by any of these sources — set it below.");
+  if (!title) notes.push("Halamannya nggak menerbitkan judul.");
+  if (!coverUrl) notes.push("Nggak ada gambar sampul yang diterbitkan.");
+  if (!previewUrl) notes.push("Nggak ada preview MP4 yang diterbitkan.");
+  if (!durationS) notes.push("Durasinya nggak diterbitkan — isi di bawah.");
+  if (!width || !height) notes.push("Dimensi videonya nggak diterbitkan.");
+  notes.push("Jumlah slot foto nggak diterbitkan sumber mana pun — isi di bawah.");
 
   const templateLink = extractTemplateLink(description) ?? extractTemplateLink(title);
 
@@ -489,10 +489,10 @@ export function draftFromOEmbed(rawUrl: string, payload: unknown): LinkDraft {
   const app = inferApp(source.kind, title, null);
 
   const notes: string[] = [
-    "Read through the platform's public oEmbed endpoint — title, author and cover only.",
+    "Dibaca lewat endpoint oEmbed publik platformnya — cuma judul, kreator, dan sampul.",
   ];
-  if (!title) notes.push("The platform returned no title.");
-  notes.push("Runtime, dimensions and photo slot count are not published — set them below.");
+  if (!title) notes.push("Platformnya nggak mengembalikan judul.");
+  notes.push("Durasi, dimensi, dan jumlah slot foto nggak diterbitkan — isi di bawah.");
 
   return {
     title,

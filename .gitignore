@@ -40,3 +40,5 @@ yarn-error.log*
 # scrape artifacts (large binaries stay out of git)
 /output/
 /data/source/assets/
+# default output of scripts/build-import-payload.mjs
+/import.json

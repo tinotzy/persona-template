@@ -282,6 +282,38 @@ record shape, validates ratios/durations/slot counts again, and writes four file
 | `data/source/meta.json` | provenance: source, capture time, per-app counts |
 | `data/source/editor.json` | only what the scrape could prove per project: `editableStatus`, replaceable slot ranges (`startTime`/`endTime` — the pacing source), timeline availability, transition/effect/animation names, and the missing pieces |
 
+#### Getting a scrape into production, with its timing
+
+`npm run import:templary` writes four files; the admin area accepts **one** combined document.
+`scripts/build-import-payload.mjs` is that bridge, and it is what carries the per-slot timing:
+
+```bash
+node tools/scraper.js --limit=0                 # 1. scrape (axios/cheerio, --no-save)
+node scripts/import-templary.mjs --in hasil.json # 2. -> data/source/{templates,details,meta,editor}.json
+npm run build:import-payload                    # 3. -> import.json  (--in, --out, --limit, --print)
+# 4. Admin -> Impor: paste or load import.json
+```
+
+The payload is exactly `{ templates, details, capturedAt, editor }`. The `editor` block is the
+scrape's replaceable slot ranges; `/admin` validates it, stores only the ranges it can use, and
+`GET /api/timing/[id]` then answers `source: "store"` for those records — no redeploy, and the
+workbench adopts the rhythm on the next page load. A JSON snippet showing the shape (the numbers
+are illustrative, not any template's published timing):
+
+```json
+{ "editor": { "267": { "replaceableSlots": [
+  { "index": 0, "startTime": 0, "endTime": 2.4, "duration": 2.4 }
+] } } }
+```
+
+Verify it landed: `curl -s https://<host>/api/timing/267` → `"source":"store"`, or open the record
+and read the pacing note ("Angka ini datang dari hasil scrape yang diunggah lewat admin"). A block
+that contradicts the catalog row (wrong slot count, boundaries past the runtime, overlaps) is
+rejected at read time and the pacing note stays honest. `npm run check:import` (4 groups) keeps the
+sample in `data/samples/import-two-records.json`, the builder and this promise in step: it runs the
+sample through the route's own validator, turns a proof into a real schedule, and proves junk costs
+the pacing but never the catalog.
+
 A payload whose `schemaVersion` is not `5.0.0` is refused, and `scripts/import-scrape.mjs`
 refuses a Templary file outright, so an unnormalised scrape can never slip into the snapshot.
 `npm run check:templary` covers the mapping (12 groups); two of them push real `tools/scraper.js`
@@ -437,6 +469,7 @@ lib/editor/export-budget.ts   bitrate, size estimate and the line shown before r
 lib/cover-poster.ts          deterministic fallback cover posters
 data/                        bundled snapshot + editorial selection
 scripts/                     fetch-catalog.mjs, import-scrape.mjs, import-templary.mjs,
+                             build-import-payload.mjs (snapshot -> one admin import payload),
                              check-timeline.mjs, check-poster.mjs, check-render.mjs,
                              check-link.mjs, check-share.mjs, check-templary.mjs
 tools/scraper.js             standalone Templary v5 scraper (public pages, JSON out)
@@ -459,6 +492,10 @@ Executed in this workspace:
   winning over a bundled one while a stale import never shadows a valid one, an imported block
   being sanitised before storage, and the import round trip keeping only the ranges it can use). The script
   registers `scripts/alias-hook.mjs`, which teaches plain Node the app's `@/…` alias.
+- `npm run check:import` (4 groups — the shipped sample validating through the route's own
+  validator, a payload built from the real snapshot validating and reporting what it carries, an
+  imported proof becoming a real per-slot schedule, and junk in the `editor` block costing the
+  pacing but never the catalog).
 - `npm run check:copy` (3 groups — the detector catching the English that used to leak into
   `aria-label` / `eyebrow` / `placeholder` / `label:` strings with correct line numbers, brand names
   and Indonesian loanwords being left alone, and every screen-reader and spec label in `app/` and

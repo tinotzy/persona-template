@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 
 import { configuredMode, getDataset } from "@/lib/data/dataset";
-import { findProofTiming } from "@/lib/data/editor-proofs";
+import { resolveProofTiming } from "@/lib/data/editor-proofs";
 import { fetchSourceTiming } from "@/lib/data/live";
 import { bundledEditorProofs } from "@/lib/data/snapshot";
 import type { Template } from "@/lib/data/types";
@@ -14,9 +14,11 @@ export const dynamic = "force-dynamic";
  * Does any source publish a per-slot schedule for this template? Two are tried,
  * in order of authority:
  *
- *   1. `data/source/editor.json` — the timing our own scrape read off the
- *      project structure. No network, works in every data mode.
- *   2. the template's own page, when the deployment runs in live mode.
+ *   1. the proofs an operator imported through the admin area (they can change
+ *      between two requests, so their answers are cached briefly);
+ *   2. `data/source/editor.json` — the timing our own scrape read off the project
+ *      structure. No network, works in every data mode.
+ *   3. the template's own page, when the deployment runs in live mode.
  *
  * Returns `{ timing: { durations, bucket, startS, endS }, source }` when one of
  * them provably has it, and `{ timing: null }` otherwise. The workbench prints
@@ -33,9 +35,13 @@ export async function GET(
   const { id } = await params;
 
   let template: Template | undefined;
+  let storeProofs: Record<string, unknown> = {};
+  let storeMode = false;
   try {
     const data = await getDataset();
     template = data.byId.get(String(id));
+    storeProofs = data.editorProofs;
+    storeMode = data.meta.mode === "store";
   } catch (error) {
     console.error("[api/timing] dataset read failed", error);
     return NextResponse.json(
@@ -53,21 +59,27 @@ export async function GET(
 
   const expected = { slots: template.slots, durationS: template.durationS };
 
-  // 1. Our own scrape's proof. Static data, so it never costs a request.
-  const proof = findProofTiming(bundledEditorProofs, template.id, expected);
+  // 1. Imported proofs first, then the bundled scrape. Neither costs a request.
+  const proof = resolveProofTiming(storeProofs, bundledEditorProofs, template.id, expected);
   if (proof) {
     return NextResponse.json(
       {
         id: template.id,
         slots: template.slots,
         detailSynced: template.detailSynced,
-        timing: proof,
-        source: "scrape",
+        timing: proof.timing,
+        source: proof.source,
         reason: null,
       },
       {
         headers: {
-          "cache-control": "public, s-maxage=86400, stale-while-revalidate=604800",
+          // An imported proof can change the moment somebody re-imports, so it is
+          // cached for minutes rather than a day. The bundled one only moves with a
+          // deploy and keeps the long window.
+          "cache-control":
+            proof.source === "store"
+              ? "public, s-maxage=120, stale-while-revalidate=600"
+              : "public, s-maxage=86400, stale-while-revalidate=604800",
         },
       },
     );
@@ -92,7 +104,10 @@ export async function GET(
     },
     {
       headers: {
-        "cache-control": "public, s-maxage=86400, stale-while-revalidate=604800",
+        // Store-mode answers move with an import; live answers move with the source.
+        "cache-control": storeMode
+          ? "public, s-maxage=120, stale-while-revalidate=600"
+          : "public, s-maxage=86400, stale-while-revalidate=604800",
       },
     },
   );

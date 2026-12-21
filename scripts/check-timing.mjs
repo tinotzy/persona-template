@@ -16,8 +16,11 @@ import assert from "node:assert/strict";
 import {
   findProofTiming,
   proofSlots,
+  resolveProofTiming,
+  sanitizeProofEntries,
   timingsFromProof,
 } from "../lib/data/editor-proofs.ts";
+import { validateImportPayload } from "../lib/data/validate.ts";
 import {
   collectTimedElements,
   extractJsonBlobs,
@@ -316,6 +319,159 @@ const structure = {
   assert.equal(findProofTiming(undefined, "9124", options), null);
 
   ok("a proof is looked up by id and missing entries answer null");
+}
+
+/* ----------------------------------------- proofs that arrive by import ---- */
+
+{
+  const options = { slots: 3, durationS: 13.2 };
+  const store = {
+    9124: {
+      replaceableSlots: [
+        { index: 0, startTime: 0, endTime: 4 },
+        { index: 1, startTime: 4, endTime: 8 },
+        { index: 2, startTime: 8, endTime: 13 },
+      ],
+    },
+  };
+  const bundled = {
+    9124: {
+      replaceableSlots: [
+        { index: 0, startTime: 0, endTime: 6.6 },
+        { index: 1, startTime: 6.6, endTime: 13.2 },
+        { index: 2, startTime: 13.2, endTime: 13.2 },
+      ],
+    },
+    166: { replaceableSlots: [{ startTime: 0, endTime: 6.6 }, { startTime: 6.6, endTime: 13.2 }] },
+  };
+
+  // What an operator imported beats what shipped with the build.
+  const hit = resolveProofTiming(store, bundled, "9124", options);
+  assert.equal(hit?.source, "store");
+  assert.deepEqual(hit?.timing.durations, [4, 4, 5]);
+
+  // No imported proof for that id: the bundled scrape answers instead.
+  const fallback = resolveProofTiming(store, bundled, "166", { slots: 2, durationS: 13.2 });
+  assert.equal(fallback?.source, "scrape");
+  assert.deepEqual(fallback?.timing.durations, [6.6, 6.6]);
+
+  // An imported proof that contradicts the row does not shadow a valid bundled one.
+  const stale = resolveProofTiming(
+    { 166: { replaceableSlots: [{ startTime: 0, endTime: 3 }] } },
+    bundled,
+    "166",
+    { slots: 2, durationS: 13.2 },
+  );
+  assert.equal(stale?.source, "scrape");
+
+  // Neither side has it: null, which is what sends the caller to the page.
+  assert.equal(resolveProofTiming(store, bundled, "267", options), null);
+  assert.equal(resolveProofTiming({}, {}, "9124", options), null);
+  assert.equal(resolveProofTiming(null, null, "9124", options), null);
+
+  ok("an imported proof wins, a stale one never shadows a valid bundled proof");
+}
+
+{
+  // A human pasted this, so it is full of junk on purpose.
+  const { proofs, dropped, partial } = sanitizeProofEntries({
+    9124: {
+      replaceableSlots: [
+        { index: 0, startTime: 0, endTime: 4 },
+        { index: 1, startTime: 4, endTime: null },
+        { index: 2, startTime: 8, endTime: 8 },
+        { index: 3, startTime: "8", endTime: 13 },
+        { index: 4, startTime: 8, endTime: 13 },
+      ],
+    },
+    267: { replaceableSlots: [] },
+    38: { replaceableSlots: "nope" },
+    __proto__: { replaceableSlots: [{ startTime: 0, endTime: 1 }] },
+    toString: null,
+  });
+
+  // Three of five ranges survive: the half-written, the zero-length and the string one go.
+  assert.deepEqual(proofs["9124"], {
+    replaceableSlots: [
+      { index: 0, startTime: 0, endTime: 4, duration: null },
+      { index: 4, startTime: 8, endTime: 13, duration: null },
+    ],
+  });
+  assert.equal(partial, 3);
+  // Entries with nothing usable are dropped, and prototype keys never land.
+  assert.equal(proofs["267"], undefined);
+  assert.equal(proofs["38"], undefined);
+  assert.equal(Object.keys(proofs).length, 1);
+  assert.equal(dropped >= 1, true);
+
+  // Junk of every shape is an empty result, not a throw.
+  for (const junk of [null, undefined, 42, "x", [], [1, 2]]) {
+    assert.deepEqual(sanitizeProofEntries(junk), { proofs: {}, dropped: 0, partial: 0 });
+  }
+
+  // Unsorted ranges are sorted on the way in, so the read path sees a schedule.
+  const sorted = sanitizeProofEntries({
+    166: {
+      replaceableSlots: [
+        { startTime: 5, endTime: 9 },
+        { startTime: 0, endTime: 5 },
+      ],
+    },
+  });
+  assert.deepEqual(
+    sorted.proofs["166"].replaceableSlots.map((slot) => slot.startTime),
+    [0, 5],
+  );
+  assert.deepEqual(timingsFromProof(sorted.proofs["166"], { slots: 2, durationS: 9 })?.durations, [
+    5, 4,
+  ]);
+
+  ok("an imported proof block is sanitised: junk ranges dropped, prototype keys refused");
+}
+
+/* ------------------------------------------------ the import round trip ---- */
+
+{
+  // The admin form posts whatever the operator pasted: templates plus the scrape's
+  // `editor` block. Only the block's usable ranges may reach the store.
+  const payload = {
+    templates: [{ id: "267", title: "15 FOTO", slots: 15 }],
+    capturedAt: "2026-12-19T00:00:00.000Z",
+    editor: {
+      267: {
+        replaceableSlots: [
+          { index: 0, startTime: 0, endTime: 4.4, duration: 4.4 },
+          { index: 1, startTime: 4.4, endTime: 8.1 },
+          { index: 2, startTime: 8.1, endTime: null },
+        ],
+      },
+      38: { replaceableSlots: [] },
+    },
+  };
+
+  const result = validateImportPayload(payload);
+  assert.equal(result.ok, true);
+  assert.equal(Object.keys(result.editorProofs).length, 1, "only the entry with ranges survives");
+  assert.equal(
+    result.editorProofs["267"].replaceableSlots.length,
+    2,
+    "the half-written range is dropped",
+  );
+  assert.ok(
+    result.warnings.some((warning) => warning.includes("dropped")),
+    "the operator is told what was dropped",
+  );
+
+  // The same payload under the admin form's key name works identically.
+  const aliased = validateImportPayload({ ...payload, editorProofs: payload.editor, editor: undefined });
+  assert.deepEqual(aliased.editorProofs, result.editorProofs);
+
+  // No proof block at all is not an error: the catalogue just has no timing.
+  const plain = validateImportPayload({ templates: [{ id: "166" }] });
+  assert.equal(plain.ok, true);
+  assert.deepEqual(plain.editorProofs, {});
+
+  ok("an imported payload keeps the proofs it can use and reports the rest");
 }
 
 console.error(`\n${passed} groups passed`);

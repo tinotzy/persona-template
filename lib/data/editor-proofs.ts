@@ -110,3 +110,98 @@ export function findProofTiming(
   if (!proof) return null;
   return timingsFromProof(proof, options);
 }
+
+/* ------------------------------------------------- where a proof comes from */
+
+/**
+ * `store` is a proof an operator uploaded through the admin area, `scrape` is the
+ * one bundled with the deployment. They are kept apart because they answer a
+ * different question for the visitor: an imported catalogue is edited by hand and
+ * its proof can change between two page loads, while the bundled one only moves when
+ * the code does.
+ */
+export type ProofSource = "store" | "scrape";
+
+export interface ProofHit {
+  timing: TimingEvidence;
+  source: ProofSource;
+}
+
+/**
+ * The proof that wins, in order of authority: what an operator imported, then what
+ * shipped with the build. Returns `null` when neither has a usable schedule, which
+ * is what sends the caller on to the source page.
+ */
+export function resolveProofTiming(
+  storeProofs: Record<string, unknown> | null | undefined,
+  bundledProofs: Record<string, unknown> | null | undefined,
+  id: string,
+  options: { slots: number | null; durationS: number | null },
+): ProofHit | null {
+  const fromStore = findProofTiming(storeProofs, id, options);
+  if (fromStore) return { timing: fromStore, source: "store" };
+
+  const fromBundle = findProofTiming(bundledProofs, id, options);
+  if (fromBundle) return { timing: fromBundle, source: "scrape" };
+
+  return null;
+}
+
+/* ----------------------------------------------------- import sanitisation */
+
+const MAX_PROOF_ENTRIES = 5000;
+
+export interface ProofSanitisation {
+  proofs: Record<string, unknown>;
+  /** Entries dropped because they carried no usable slot range. */
+  dropped: number;
+  /** Ranges dropped inside an entry that survived. */
+  partial: number;
+}
+
+/**
+ * Clean an imported `editor` / `editorProofs` block before it is stored.
+ *
+ * The import path is a human pasting JSON, so nothing here may throw and nothing may
+ * be trusted: ids are strings, each entry keeps only slot ranges with real numbers
+ * (`end > start`, both finite), and an entry left with no range is dropped entirely.
+ * Whatever survives still has to pass `timingsFromProof` against the catalog row at
+ * read time, so a stale proof can only ever produce "no schedule", never a wrong one.
+ */
+export function sanitizeProofEntries(input: unknown): ProofSanitisation {
+  const proofs: Record<string, unknown> = {};
+  let dropped = 0;
+  let partial = 0;
+
+  if (!input || typeof input !== "object" || Array.isArray(input)) {
+    return { proofs, dropped, partial };
+  }
+
+  const entries = Object.entries(input as Record<string, unknown>);
+  for (const [id, entry] of entries.slice(0, MAX_PROOF_ENTRIES)) {
+    if (id === "__proto__" || id === "constructor" || id === "prototype") continue;
+    const slots = proofSlots(entry);
+    const usable = slots.filter(
+      (slot) =>
+        slot.startTime !== null &&
+        slot.endTime !== null &&
+        Number.isFinite(slot.startTime) &&
+        Number.isFinite(slot.endTime) &&
+        slot.endTime > slot.startTime,
+    );
+    if (usable.length === 0) {
+      dropped += 1;
+      continue;
+    }
+    partial += slots.length - usable.length;
+    proofs[id] = {
+      replaceableSlots: usable.sort((a, b) => (a.startTime ?? 0) - (b.startTime ?? 0)),
+    };
+  }
+
+  if (entries.length > MAX_PROOF_ENTRIES) {
+    dropped += entries.length - MAX_PROOF_ENTRIES;
+  }
+
+  return { proofs, dropped, partial };
+}

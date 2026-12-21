@@ -36,6 +36,7 @@ export async function POST(request: Request) {
         templates: validation.templates,
         details: validation.details,
         capturedAt: validation.capturedAt,
+        editorProofs: validation.editorProofs,
       },
     });
     invalidateDataset();
@@ -46,6 +47,7 @@ export async function POST(request: Request) {
       imported: {
         templates: validation.templates.length,
         details: Object.keys(validation.details).length,
+        proofs: Object.keys(validation.editorProofs).length,
         capturedAt: validation.capturedAt,
       },
       warnings: validation.warnings,

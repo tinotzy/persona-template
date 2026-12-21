@@ -21,11 +21,21 @@ export const CATALOG_TAG = "upstream-catalog";
 /** Tag attached to every detail read (`/api/t/[id]`). */
 export const DETAIL_TAG = "upstream-detail";
 
+/** Tag attached to source-page reads that look for per-slot timing. */
+export const SOURCE_TIMING_TAG = "upstream-source-timing";
+
 /** How long the platform may serve a stored catalogue page before refreshing it. */
 export const CATALOG_REVALIDATE_S = 24 * 60 * 60;
 
 /** Detail payloads drift slowly — an hour of staleness is plenty. */
 export const DETAIL_REVALIDATE_S = 60 * 60;
+
+/**
+ * A template page is only read once per record to look for a structure block.
+ * The answer changes no faster than the catalogue itself, so it shares the daily
+ * window — and a page that publishes nothing is not re-read on every view.
+ */
+export const SOURCE_TIMING_REVALIDATE_S = 24 * 60 * 60;
 
 /** In-process catalogue cache. Network traffic only happens when this lapses. */
 export const CATALOG_MEMORY_TTL_MS = 30 * 60 * 1000;

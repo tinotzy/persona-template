@@ -56,6 +56,14 @@ effect:
   attaches a transition to each boundary (share of the slot, hard cap, easing).
   `presetFor(id, slots)` picks the default preset from the record id, so a record always
   renders the same way and short templates get the snappier presets.
+- **Pacing from the source** — `lib/data/source-timing.ts` reads a template page once (data
+  cache, daily) and looks for an embedded structure block (`timeline` / `slots` / `layers` /
+  `tracks`) with timed media elements. It only returns a schedule when the evidence matches the
+  catalog row — same slot count, boundaries inside the published runtime, non-overlapping media
+  elements, duplicates collapsed — and `null` for a silent, broken or contradicting page. The
+  workbench asks `GET /api/timing/[id]` on mount, adopts the schedule when it arrives, and prints
+  which of the two happened ("dibaca dari struktur halaman sumbernya" vs "nggak menerbitkan timing
+  per slot"). A schedule the visitor typed is never overwritten.
 - **Pacing per slot** — passing `slotDurations` to `planOf()` (and to `frameAt()` via
   `FrameEnv`) replaces even tiling with an explicit schedule: the workbench exposes one number
   input per slot so the rhythm can be matched against the template's own preview, and the
@@ -369,6 +377,7 @@ app/
   t/[id]/                    template detail (+ loading skeleton)
   admin/login, admin/(desk)/ overview, templates, import
   api/templates(.id)         public JSON API
+  api/timing/[id]            does the source page publish per-slot timing?
   api/admin/*                login, logout, overrides, import, reset, refresh
   sitemap.ts robots.ts opengraph-image.tsx icon.svg error.tsx not-found.tsx
 components/
@@ -400,9 +409,13 @@ Executed in this workspace:
 - `npm install`, `npm run typecheck`, `npm run lint`, `npm run build` — all clean.
 - `npm run check:enrich` (10 groups — which rows get a detail read, merge priority, failed
   reads leaving rows untouched, relation fallback, order-preserving concurrency cap).
+- `npm run check:timing` (5 groups — embedded JSON in `__NEXT_DATA__` / `application/json` /
+  flight chunks, media-only collection with the key it lived under, count/runtime/overlap
+  agreement, duplicate collapse and preserved gaps, and silence/broken/hostile pages returning
+  `null`).
 - `npm run check:cache` (7 groups — daily catalogue / hourly detail revalidate windows, bounded
   in-process TTLs, fail-closed freshness and age, every catalogue read site using the cached
-  options, admin refresh purging both tags, data pages staying dynamic).
+  options, admin refresh purging all three tags, data pages staying dynamic).
 - `npm run check:templary` (12 groups — Templary → site mapping, invalid ratios/durations/slot
   counts rejected, missing fields staying `null`, creator handle vs. bare name, related-ID
   de-duplication, editor-structure proofs, schema guard, plus a scraper → importer round trip

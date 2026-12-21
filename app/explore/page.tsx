@@ -34,11 +34,11 @@ export default async function ExplorePage({
         title="Seluruh indeks"
         description="Semua record yang Persona Template pegang, bisa difilter per aplikasi, rasio, durasi, dan jumlah slot foto. Metadata dicerminkan dari indeks publik — field yang nggak ada ditandai nggak ada."
         facts={[
-          { label: "Records", value: formatCount(stats.total) },
+          { label: "Record", value: formatCount(stats.total) },
           { label: "CapCut", value: formatCount(stats.capcut) },
           { label: "Alight Motion", value: formatCount(stats.alightMotion) },
           {
-            label: "Upstream",
+            label: "Sumber",
             value: dataset.meta.upstreamTotal === null ? "—" : formatCount(dataset.meta.upstreamTotal),
           },
         ]}

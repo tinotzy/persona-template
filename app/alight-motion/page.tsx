@@ -48,13 +48,13 @@ export default async function AlightMotionPage({
         eyebrow="Alight Motion"
         title="Preset Alight Motion"
         description={APP_META["alight-motion"].blurb}
-        breadcrumb={[{ href: "/explore", label: "Catalog" }]}
+        breadcrumb={[{ href: "/explore", label: "Katalog" }]}
         facts={[
-          { label: "Presets held", value: formatCount(appItems.length) },
-          { label: "Common slots", value: commonSlot ? `${commonSlot[0]} slots` : "—" },
-          { label: "Creator credited", value: formatCount(creators) },
+          { label: "Preset tersimpan", value: formatCount(appItems.length) },
+          { label: "Slot terbanyak", value: commonSlot ? `${commonSlot[0]} slot` : "—" },
+          { label: "Kreator tercatat", value: formatCount(creators) },
           {
-            label: "Snapshotted",
+            label: "Di-snapshot",
             value: dataset.meta.capturedAt
               ? new Date(dataset.meta.capturedAt).toISOString().slice(0, 10)
               : "—",

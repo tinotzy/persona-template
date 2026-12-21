@@ -1176,7 +1176,7 @@ export function TemplateEditor({
             <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-ink-mute">
               Render engine v1 · preset
             </p>
-            <div className="mt-2 grid grid-cols-2 gap-1.5" role="group" aria-label="Render preset">
+            <div className="mt-2 grid grid-cols-2 gap-1.5" role="group" aria-label="Preset render">
               {PRESETS.map((preset) => {
                 const selected = preset.id === presetId;
                 return (

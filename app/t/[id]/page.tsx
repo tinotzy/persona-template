@@ -93,11 +93,11 @@ export default async function TemplateDetailPage({ params }: PageProps) {
 
   const specs: { label: string; value: string | null; mono?: boolean }[] = [
     { label: "Template ID", value: template.id, mono: true },
-    { label: "Application", value: template.appLabel },
-    { label: "Aspect ratio", value: template.ratio },
-    { label: "Dimensions", value: dimensions },
+    { label: "Aplikasi", value: template.appLabel },
+    { label: "Rasio", value: template.ratio },
+    { label: "Dimensi", value: dimensions },
     {
-      label: "Duration",
+      label: "Durasi",
       value:
         duration === null
           ? null
@@ -110,7 +110,7 @@ export default async function TemplateDetailPage({ params }: PageProps) {
           ? null
           : `${template.slots} slot`,
     },
-    { label: "Tier", value: template.tier === "free" ? "gratis" : template.tier },
+    { label: "Akses", value: template.tier === "free" ? "gratis" : template.tier },
     { label: "Paket", value: template.packageId, mono: true },
     {
       label: "Preview MP4",
@@ -155,7 +155,7 @@ export default async function TemplateDetailPage({ params }: PageProps) {
       {/* --------------------------------------------------------------- head */}
       <header className="border-b border-line bg-paper">
         <div className="shell py-7">
-          <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-2">
+          <nav aria-label="Navigasi halaman" className="flex flex-wrap items-center gap-2">
             <Link
               href="/"
               className="text-[12px] font-medium text-ink-mute hover:text-ink"

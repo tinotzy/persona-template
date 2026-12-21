@@ -22,7 +22,8 @@
     "check:poster": "node --experimental-strip-types scripts/check-poster.mjs",
     "check:render": "node --experimental-strip-types scripts/check-render.mjs",
     "check:link": "node --experimental-strip-types scripts/check-link.mjs",
-    "check:share": "node --experimental-strip-types --import ./scripts/alias-hook.mjs scripts/check-share.mjs"
+    "check:share": "node --experimental-strip-types --import ./scripts/alias-hook.mjs scripts/check-share.mjs",
+    "check:copy": "node scripts/check-copy.mjs"
   },
   "dependencies": {
     "@fontsource-variable/plus-jakarta-sans": "^5.3.1",

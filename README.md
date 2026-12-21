@@ -58,7 +58,9 @@ effect:
   renders the same way and short templates get the snappier presets.
 - **Timing from our own scrape** — `lib/data/editor-proofs.ts` reads the `replaceableSlots[]`
   ranges the scraper already recorded in `data/source/editor.json` and turns them into a per-slot
-  schedule. No request, works in every data mode, and it is the template's own rhythm rather than
+  schedule, and the same reader serves the proofs an operator uploads through `/admin` (a payload
+  with an `editor` / `editorProofs` block makes the pacing live without a deploy; imported proofs
+  win over bundled ones, and neither can shadow the other with a stale row). No request, works in every data mode, and it is the template's own rhythm rather than
   an even split. It is bound by the same falsification rules as the page reader below (slot count
   must equal the catalog row, boundaries inside the runtime, no overlap, duplicates collapsed), so
   a stale or half-written proof falls back to even tiling instead of a wrong schedule.
@@ -437,11 +439,13 @@ Executed in this workspace:
 - `npm install`, `npm run typecheck`, `npm run lint`, `npm run build` — all clean.
 - `npm run check:enrich` (10 groups — which rows get a detail read, merge priority, failed
   reads leaving rows untouched, relation fallback, order-preserving concurrency cap).
-- `npm run check:timing` (8 groups — embedded JSON in `__NEXT_DATA__` / `application/json` /
+- `npm run check:timing` (11 groups — embedded JSON in `__NEXT_DATA__` / `application/json` /
   flight chunks, media-only collection with the key it lived under, count/runtime/overlap
   agreement, duplicate collapse and preserved gaps, silence/broken/hostile pages returning `null`,
   a scrape proof becoming a sorted de-duplicated schedule, a proof contradicting the catalog row
-  being rejected rather than rounded off, and proof lookup by numeric or string id). The script
+  being rejected rather than rounded off, proof lookup by numeric or string id, an imported proof
+  winning over a bundled one while a stale import never shadows a valid one, an imported block
+  being sanitised before storage, and the import round trip keeping only the ranges it can use). The script
   registers `scripts/alias-hook.mjs`, which teaches plain Node the app's `@/…` alias.
 - `npm run check:share` (4 groups — round trip and stable re-encoding, defaults staying out of
   the URL, broken/future/hostile hashes restoring nothing half-finished, and a 27-slot schedule

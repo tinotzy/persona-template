@@ -1,3 +1,4 @@
+import { sanitizeProofEntries } from "@/lib/data/editor-proofs";
 import { readId } from "@/lib/data/normalize";
 import type { RawRecord } from "@/lib/data/types";
 
@@ -15,6 +16,8 @@ export interface ImportValidation {
   templates: RawRecord[];
   details: Record<string, RawRecord>;
   capturedAt: string | null;
+  /** Cleaned slot ranges, keyed by template id. Empty when the payload has none. */
+  editorProofs: Record<string, unknown>;
 }
 
 const MAX_RECORDS = 5000;
@@ -30,6 +33,7 @@ export function validateImportPayload(input: unknown): ImportValidation {
   let templates: RawRecord[] = [];
   let details: Record<string, RawRecord> = {};
   let capturedAt: string | null = null;
+  let rawProofs: unknown = null;
 
   if (Array.isArray(input)) {
     templates = input.filter(isRecord);
@@ -41,6 +45,8 @@ export function validateImportPayload(input: unknown): ImportValidation {
       templates = input.templates.filter(isRecord);
       if (typeof input.capturedAt === "string") capturedAt = input.capturedAt;
     }
+    // The scrape writes this block as `editor`; the admin form calls it `editorProofs`.
+    rawProofs = input.editorProofs ?? input.editor ?? null;
     if (isRecord(input.details)) {
       for (const [key, value] of Object.entries(input.details)) {
         if (key === "__proto__" || key === "constructor" || key === "prototype") continue;
@@ -85,6 +91,16 @@ export function validateImportPayload(input: unknown): ImportValidation {
     errors.push("Every record was missing an id.");
   }
 
+  const proofs = sanitizeProofEntries(rawProofs);
+  if (proofs.dropped > 0) {
+    warnings.push(
+      `${proofs.dropped} timing entries were dropped: no slot range with a usable start and end.`,
+    );
+  }
+  if (proofs.partial > 0) {
+    warnings.push(`${proofs.partial} slot ranges without a usable start/end were skipped.`);
+  }
+
   return {
     ok: errors.length === 0,
     errors,
@@ -92,5 +108,6 @@ export function validateImportPayload(input: unknown): ImportValidation {
     templates: validTemplates,
     details,
     capturedAt: capturedAt ?? new Date().toISOString(),
+    editorProofs: proofs.proofs,
   };
 }

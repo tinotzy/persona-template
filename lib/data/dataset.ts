@@ -62,11 +62,15 @@ async function buildDataset(): Promise<Dataset> {
   let upstreamTotal: number | null = snapshotMeta.upstreamTotals.all;
   let degraded = false;
   let notice: string | null = null;
+  // Proofs that arrived with an admin import. Bundled proofs live in snapshot.ts and
+  // are read by the timing route as a fallback, so they are not copied here.
+  let editorProofs: Record<string, unknown> = {};
 
   if (overrides.dataset) {
     rawTemplates = overrides.dataset.templates;
     rawDetails = overrides.dataset.details;
     mode = "store";
+    editorProofs = overrides.dataset.editorProofs ?? {};
     capturedAt = overrides.dataset.capturedAt ?? overrides.updatedAt;
     upstreamTotal = null;
     notice = "Catalog imported through the Persona Template admin area.";
@@ -158,7 +162,7 @@ async function buildDataset(): Promise<Dataset> {
     notice,
   };
 
-  return { templates: visible, byId, meta, overrides };
+  return { templates: visible, byId, meta, overrides, editorProofs };
 }
 
 async function dataset(): Promise<Dataset> {

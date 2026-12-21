@@ -3,6 +3,7 @@ import "server-only";
 import { promises as fs } from "node:fs";
 import path from "node:path";
 
+import { sanitizeProofEntries } from "@/lib/data/editor-proofs";
 import type { Overrides, RawDataset, RawRecord } from "@/lib/data/types";
 
 /**
@@ -89,6 +90,8 @@ function parseDataset(value: unknown): RawDataset | null {
     templates,
     details,
     capturedAt: typeof record.capturedAt === "string" ? record.capturedAt : null,
+    // Sanitised on the way in as well: a store file is editable by hand.
+    editorProofs: sanitizeProofEntries(record.editorProofs).proofs,
   };
 }
 

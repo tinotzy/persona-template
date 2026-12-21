@@ -53,6 +53,11 @@ export interface RawDataset {
   templates: RawRecord[];
   details: Record<string, RawRecord>;
   capturedAt: string | null;
+  /**
+   * Per-slot timing uploaded with the dataset (the scrape's `editor` block). Optional
+   * because older imports and the bundled snapshot do not carry it.
+   */
+  editorProofs?: Record<string, unknown> | null;
 }
 
 export interface Overrides {
@@ -86,6 +91,8 @@ export interface Dataset {
   byId: Map<string, Template>;
   meta: DatasetMeta;
   overrides: Overrides;
+  /** Proofs that came with an admin import; empty unless the operator sent them. */
+  editorProofs: Record<string, unknown>;
 }
 
 export interface Facet {

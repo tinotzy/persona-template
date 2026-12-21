@@ -37,7 +37,8 @@ export function ImportForm({ writable }: { writable: boolean }) {
     } catch {
       setResult({
         ok: false,
-        message: "Itu bukan JSON yang valid. Tempel isi persis dari templates.json atau details.json.",
+        message:
+          "Itu bukan JSON yang valid. Tempel isi persis dari templates.json, details.json, atau gabungan keduanya plus editor.json.",
         warnings: [],
       });
       return;
@@ -55,7 +56,7 @@ export function ImportForm({ writable }: { writable: boolean }) {
             message?: string;
             errors?: string[];
             warnings?: string[];
-            imported?: { templates: number; details: number };
+            imported?: { templates: number; details: number; proofs?: number };
           }
         | null;
 
@@ -70,7 +71,7 @@ export function ImportForm({ writable }: { writable: boolean }) {
 
       setResult({
         ok: true,
-        message: `${data?.imported?.templates ?? 0} template dan ${data?.imported?.details ?? 0} record detail berhasil diimpor. Katalognya sudah aktif.`,
+        message: `${data?.imported?.templates ?? 0} template dan ${data?.imported?.details ?? 0} record detail berhasil diimpor${data?.imported?.proofs ? `, plus timing per slot untuk ${data.imported.proofs} record` : ""}. Katalognya sudah aktif.`,
         warnings: data?.warnings ?? [],
       });
       router.refresh();
@@ -133,7 +134,7 @@ export function ImportForm({ writable }: { writable: boolean }) {
         <span className="font-mono text-[9px] uppercase tracking-[0.14em] text-ink-mute">
           {payload.length > 0
             ? `${new Intl.NumberFormat("en-US").format(payload.length)} karakter siap`
-            : "templates.json · details.json · gabungan"}
+            : "templates.json · details.json · gabungan (+ editor.json)"}
         </span>
       </div>
 

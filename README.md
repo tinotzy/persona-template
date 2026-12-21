@@ -71,6 +71,14 @@ effect:
   second — adopts the schedule when it arrives, and prints which of the three happened ("datang
   dari hasil scrape struktur project template ini", "dibaca dari struktur halaman sumbernya", or
   "nggak menerbitkan timing per slot"). A schedule the visitor typed is never overwritten.
+- **Settings that travel in the link** — `lib/editor/share-state.ts` encodes the typed pacing,
+  preset, fill/fit, resolution, fps and per-slot framing into the URL hash
+  (`#v1;p=3.2,3.4;e=whip-reel;…`), so a reload or a pasted link restores the recipe. Photos never
+  travel — they are local blobs, never uploaded. The format is readable text that degrades field by
+  field: an unknown version restores nothing, a bad clock or framing is dropped, and only values
+  that differ from the defaults are written. Framing is what gets sacrificed when a link would stop
+  being pasteable (`MAX_HASH_LENGTH`). A schedule that arrived in the link counts as the visitor's
+  own, so the source lookup never replaces it.
 - **Keyboard-walkable slots** — the slot strip is a roving-tabindex grid: one tile is
   tabbable, arrows move by a cell (three columns), Home/End jump to the ends, and walking
   parks the playhead so the framing panel follows the tile you land on. Focus rings sit
@@ -405,11 +413,12 @@ lib/                         data layer, auth, formatting, branding
 lib/render/                  own render engine (engine.ts) + canvas painter (paint.ts)
 lib/link/parse.ts            pure link parsing + SSRF guard for "build from a link"
 lib/editor/timeline.ts       aspect ratio, canvas size, clip length helpers
+lib/editor/share-state.ts    workbench settings encoded into the URL hash
 lib/cover-poster.ts          deterministic fallback cover posters
 data/                        bundled snapshot + editorial selection
 scripts/                     fetch-catalog.mjs, import-scrape.mjs, import-templary.mjs,
                              check-timeline.mjs, check-poster.mjs, check-render.mjs,
-                             check-link.mjs, check-templary.mjs
+                             check-link.mjs, check-share.mjs, check-templary.mjs
 tools/scraper.js             standalone Templary v5 scraper (public pages, JSON out)
 ```
 
@@ -428,6 +437,9 @@ Executed in this workspace:
   a scrape proof becoming a sorted de-duplicated schedule, a proof contradicting the catalog row
   being rejected rather than rounded off, and proof lookup by numeric or string id). The script
   registers `scripts/alias-hook.mjs`, which teaches plain Node the app's `@/…` alias.
+- `npm run check:share` (4 groups — round trip and stable re-encoding, defaults staying out of
+  the URL, broken/future/hostile hashes restoring nothing half-finished, and a 27-slot schedule
+  surviving while absurd lengths are refused and long links stay pasteable).
 - `npm run check:cache` (7 groups — daily catalogue / hourly detail revalidate windows, bounded
   in-process TTLs, fail-closed freshness and age, every catalogue read site using the cached
   options, admin refresh purging all three tags, data pages staying dynamic).

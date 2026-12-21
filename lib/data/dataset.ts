@@ -9,6 +9,7 @@ import {
   readId,
 } from "@/lib/data/normalize";
 import { fetchLiveDetail, fetchLiveCatalog } from "@/lib/data/live";
+import { enrichTemplates, ENRICH_LIMIT } from "@/lib/data/enrich";
 import { readOverrides } from "@/lib/data/overrides";
 import { bundledDetails, bundledTemplates, editorial, snapshotMeta } from "@/lib/data/snapshot";
 import type {
@@ -178,6 +179,27 @@ export function invalidateDataset(): void {
 export async function getCatalog(): Promise<Template[]> {
   const data = await getDataset();
   return data.templates;
+}
+
+/**
+ * Fill creator / song / relation data for the rows a page is about to render.
+ *
+ * Only the detail endpoint publishes those fields, and only ~24 rows are enriched per
+ * render. In snapshot or store mode — or when a row already has them — this is a
+ * no-op, so the bundled catalogue never gains data it cannot back up.
+ */
+export async function withDetails(templates: Template[]): Promise<Template[]> {
+  if (templates.length === 0) return templates;
+  const data = await getDataset();
+  if (data.meta.mode !== "live") return templates;
+
+  return enrichTemplates(templates, {
+    upstream: SITE.upstream,
+    limit: ENRICH_LIMIT,
+    // A card without a creator still renders, so a slow detail read is not worth
+    // holding the page for; it simply stays blank and is retried next render.
+    load: (id) => fetchLiveDetail(id, { timeoutMs: 2500 }),
+  });
 }
 
 export async function getTemplateById(id: string): Promise<Template | null> {

@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 
-import { getCatalog, getDataset } from "@/lib/data/dataset";
+import { getCatalog, getDataset, withDetails } from "@/lib/data/dataset";
 import { DEFAULT_LIMIT, pickRandom, runQuery } from "@/lib/data/query";
 import type { CatalogQuery, SortKey } from "@/lib/data/types";
 
@@ -58,9 +58,10 @@ export async function GET(request: Request) {
     };
 
     const result = runQuery(catalog, query);
+    const items = await withDetails(result.items);
 
     return NextResponse.json(
-      { ...result, meta },
+      { ...result, items, meta },
       {
         headers: {
           "cache-control": "public, s-maxage=30, stale-while-revalidate=300",

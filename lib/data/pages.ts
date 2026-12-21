@@ -1,6 +1,6 @@
 import "server-only";
 
-import { getCatalog } from "@/lib/data/dataset";
+import { getCatalog, withDetails } from "@/lib/data/dataset";
 import { runQuery } from "@/lib/data/query";
 import type { AppId, CatalogQuery, CatalogResult, SortKey } from "@/lib/data/types";
 
@@ -39,5 +39,7 @@ export async function loadCatalog(
     featuredOnly: firstParam(params.featured) === "1",
   };
 
-  return runQuery(catalog, query);
+  const result = runQuery(catalog, query);
+  if (result.items.length === 0) return result;
+  return { ...result, items: await withDetails(result.items) };
 }

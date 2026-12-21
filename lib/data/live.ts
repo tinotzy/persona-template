@@ -32,9 +32,9 @@ interface CacheEntry<T> {
 let catalogCache: CacheEntry<{ items: RawRecord[]; total: number | null }> | null = null;
 const detailCache = new Map<string, CacheEntry<RawRecord>>();
 
-async function requestJson<T>(url: string): Promise<T> {
+async function requestJson<T>(url: string, timeoutMs = REQUEST_TIMEOUT_MS): Promise<T> {
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
     const response = await fetch(url, {
       signal: controller.signal,
@@ -135,12 +135,18 @@ export async function fetchLiveCatalog(): Promise<{ items: RawRecord[]; total: n
   return value;
 }
 
-export async function fetchLiveDetail(id: string): Promise<RawRecord | null> {
+export async function fetchLiveDetail(
+  id: string,
+  options: { timeoutMs?: number } = {},
+): Promise<RawRecord | null> {
   const cached = detailCache.get(id);
   if (cached && Date.now() - cached.at < CACHE_TTL_MS) return cached.value;
 
   try {
-    const data = await requestJson<RawRecord>(`${UPSTREAM}/api/t/${encodeURIComponent(id)}`);
+    const data = await requestJson<RawRecord>(
+      `${UPSTREAM}/api/t/${encodeURIComponent(id)}`,
+      options.timeoutMs,
+    );
     if (!data || typeof data !== "object") return null;
     detailCache.set(id, { value: data, at: Date.now() });
     return data;

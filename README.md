@@ -229,6 +229,19 @@ refuses a Templary file outright, so an unnormalised scrape can never slip into 
 output through the importer and are skipped automatically when the scraper's dependencies are
 not installed.
 
+### Detail warm-up (creator / songs / relations)
+
+The public index publishes the creator handle, song credit and related-template list only on
+the per-record detail endpoint — a catalog row carries none of them. Grids therefore enrich
+**just the rows they render**: one detail read per row, at most 24 per render, ten in parallel,
+2.5s timeout, cached for 5 minutes per instance (`lib/data/enrich.ts` + `withDetails()` in
+`lib/data/dataset.ts`). A failed or slow read leaves the row exactly as the catalog published
+it; nothing is filled in from guesswork. Snapshot and admin-import modes never take this path,
+so the bundled catalogue gains no field it cannot back up.
+
+`npm run check:enrich` covers the selection rules, the merge (catalog identity and editorial
+flags always win), the "no invention" behaviour and the concurrency cap.
+
 ### Honest data notes
 
 - Production runs in `live` mode, so the catalog mirrors the upstream index as it is now:
@@ -354,6 +367,8 @@ tools/scraper.js             standalone Templary v5 scraper (public pages, JSON 
 Executed in this workspace:
 
 - `npm install`, `npm run typecheck`, `npm run lint`, `npm run build` — all clean.
+- `npm run check:enrich` (10 groups — which rows get a detail read, merge priority, failed
+  reads leaving rows untouched, relation fallback, order-preserving concurrency cap).
 - `npm run check:templary` (12 groups — Templary → site mapping, invalid ratios/durations/slot
   counts rejected, missing fields staying `null`, creator handle vs. bare name, related-ID
   de-duplication, editor-structure proofs, schema guard, plus a scraper → importer round trip

@@ -339,10 +339,10 @@ export async function getCatalogStats(): Promise<CatalogStats> {
     durations: tally(
       all.map((t) => {
         if (t.durationS === null) return "unknown";
-        if (t.durationS < 15) return "under 15s";
-        if (t.durationS < 30) return "15–30s";
-        if (t.durationS < 60) return "30–60s";
-        return "60s+";
+        if (t.durationS < 15) return "di bawah 15 dtk";
+        if (t.durationS < 30) return "15–30 dtk";
+        if (t.durationS < 60) return "30–60 dtk";
+        return "60 dtk+";
       }),
     ),
     featured: all.filter((t) => t.featured).length,

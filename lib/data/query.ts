@@ -26,25 +26,25 @@ interface Bucket {
 }
 
 export const DURATION_BUCKETS: Bucket[] = [
-  { value: "u15", label: "Under 15s", test: (t) => t.durationS !== null && t.durationS < 15 },
+  { value: "u15", label: "Di bawah 15 dtk", test: (t) => t.durationS !== null && t.durationS < 15 },
   {
     value: "15-30",
-    label: "15 – 30s",
+    label: "15 – 30 dtk",
     test: (t) => t.durationS !== null && t.durationS >= 15 && t.durationS < 30,
   },
   {
     value: "30-60",
-    label: "30 – 60s",
+    label: "30 – 60 dtk",
     test: (t) => t.durationS !== null && t.durationS >= 30 && t.durationS < 60,
   },
-  { value: "60+", label: "60s and up", test: (t) => t.durationS !== null && t.durationS >= 60 },
+  { value: "60+", label: "60 dtk ke atas", test: (t) => t.durationS !== null && t.durationS >= 60 },
 ];
 
 export const SLOT_BUCKETS: Bucket[] = [
   { value: "1", label: "1 slot", test: (t) => t.slots === 1 },
-  { value: "2-3", label: "2 – 3 slots", test: (t) => t.slots !== null && t.slots >= 2 && t.slots <= 3 },
-  { value: "4-6", label: "4 – 6 slots", test: (t) => t.slots !== null && t.slots >= 4 && t.slots <= 6 },
-  { value: "7+", label: "7+ slots", test: (t) => t.slots !== null && t.slots >= 7 },
+  { value: "2-3", label: "2 – 3 slot", test: (t) => t.slots !== null && t.slots >= 2 && t.slots <= 3 },
+  { value: "4-6", label: "4 – 6 slot", test: (t) => t.slots !== null && t.slots >= 4 && t.slots <= 6 },
+  { value: "7+", label: "7+ slot", test: (t) => t.slots !== null && t.slots >= 7 },
 ];
 
 const SORT_KEYS = new Set<string>(SORT_OPTIONS.map((option) => option.value));
@@ -206,7 +206,7 @@ export function runQuery(templates: Template[], queryInput: CatalogQuery): Catal
 
   const facets = {
     apps: [
-      { value: "all", label: "All apps", count: appPool.length },
+      { value: "all", label: "Semua aplikasi", count: appPool.length },
       { value: "capcut", label: "CapCut", count: appPool.filter((t) => t.app === "capcut").length },
       {
         value: "alight-motion",
@@ -216,10 +216,10 @@ export function runQuery(templates: Template[], queryInput: CatalogQuery): Catal
     ],
     ratios: buildFacet(
       ratioPool,
-      [{ value: "all", label: "All ratios" }, ...distinctRatios.map((ratio) => ({ value: ratio, label: ratio, test: (t: Template) => t.ratio === ratio }))],
+      [{ value: "all", label: "Semua rasio" }, ...distinctRatios.map((ratio) => ({ value: ratio, label: ratio, test: (t: Template) => t.ratio === ratio }))],
     ),
     durations: buildFacet(durationPool, [
-      { value: "all", label: "Any duration" },
+      { value: "all", label: "Semua durasi" },
       ...DURATION_BUCKETS.map((bucket) => ({
         value: bucket.value,
         label: bucket.label,
@@ -227,7 +227,7 @@ export function runQuery(templates: Template[], queryInput: CatalogQuery): Catal
       })),
     ]),
     slots: buildFacet(slotsPool, [
-      { value: "all", label: "Any slot count" },
+      { value: "all", label: "Semua jumlah slot" },
       ...SLOT_BUCKETS.map((bucket) => ({
         value: bucket.value,
         label: bucket.label,

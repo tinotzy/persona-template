@@ -230,7 +230,7 @@ export function CatalogBrowser({
     if (filters.ratio !== "all") {
       chips.push({
         key: "ratio",
-        label: `Ratio ${filters.ratio}`,
+        label: `Rasio ${filters.ratio}`,
         clear: () => setFilters((current) => ({ ...current, ratio: "all", page: 1 })),
       });
     }
@@ -246,7 +246,7 @@ export function CatalogBrowser({
       const facet = meta.facets.slots.find((entry) => entry.value === filters.slots);
       chips.push({
         key: "slots",
-        label: facet?.label ?? `${filters.slots} slots`,
+        label: facet?.label ?? `${filters.slots} slot`,
         clear: () => setFilters((current) => ({ ...current, slots: "all", page: 1 })),
       });
     }

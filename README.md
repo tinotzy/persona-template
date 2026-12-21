@@ -56,14 +56,21 @@ effect:
   attaches a transition to each boundary (share of the slot, hard cap, easing).
   `presetFor(id, slots)` picks the default preset from the record id, so a record always
   renders the same way and short templates get the snappier presets.
+- **Timing from our own scrape** — `lib/data/editor-proofs.ts` reads the `replaceableSlots[]`
+  ranges the scraper already recorded in `data/source/editor.json` and turns them into a per-slot
+  schedule. No request, works in every data mode, and it is the template's own rhythm rather than
+  an even split. It is bound by the same falsification rules as the page reader below (slot count
+  must equal the catalog row, boundaries inside the runtime, no overlap, duplicates collapsed), so
+  a stale or half-written proof falls back to even tiling instead of a wrong schedule.
 - **Pacing from the source** — `lib/data/source-timing.ts` reads a template page once (data
   cache, daily) and looks for an embedded structure block (`timeline` / `slots` / `layers` /
   `tracks`) with timed media elements. It only returns a schedule when the evidence matches the
   catalog row — same slot count, boundaries inside the published runtime, non-overlapping media
   elements, duplicates collapsed — and `null` for a silent, broken or contradicting page. The
-  workbench asks `GET /api/timing/[id]` on mount, adopts the schedule when it arrives, and prints
-  which of the two happened ("dibaca dari struktur halaman sumbernya" vs "nggak menerbitkan timing
-  per slot"). A schedule the visitor typed is never overwritten.
+  workbench asks `GET /api/timing/[id]` on mount — the scrape proof is tried first, the page
+  second — adopts the schedule when it arrives, and prints which of the three happened ("datang
+  dari hasil scrape struktur project template ini", "dibaca dari struktur halaman sumbernya", or
+  "nggak menerbitkan timing per slot"). A schedule the visitor typed is never overwritten.
 - **Pacing per slot** — passing `slotDurations` to `planOf()` (and to `frameAt()` via
   `FrameEnv`) replaces even tiling with an explicit schedule: the workbench exposes one number
   input per slot so the rhythm can be matched against the template's own preview, and the
@@ -160,6 +167,8 @@ lib/data/
   query.ts                pure search / filter / facet / sort / pagination engine
   validate.ts             import validation
   pages.ts                server-side page query helper
+  source-timing.ts        per-slot schedule read off a source page (strict)
+  editor-proofs.ts        per-slot schedule from our own scrape's slot ranges
 ```
 
 ### The normalized model
@@ -240,7 +249,7 @@ record shape, validates ratios/durations/slot counts again, and writes four file
 | `data/source/templates.json` | catalog rows in the shape the app already reads |
 | `data/source/details.json` | per-id detail rows (creator handle/name, related IDs, page URL) |
 | `data/source/meta.json` | provenance: source, capture time, per-app counts |
-| `data/source/editor.json` | only what the scrape could prove per project: `editableStatus`, replaceable slot ranges, timeline availability, transition/effect/animation names, and the missing pieces |
+| `data/source/editor.json` | only what the scrape could prove per project: `editableStatus`, replaceable slot ranges (`startTime`/`endTime` — the pacing source), timeline availability, transition/effect/animation names, and the missing pieces |
 
 A payload whose `schemaVersion` is not `5.0.0` is refused, and `scripts/import-scrape.mjs`
 refuses a Templary file outright, so an unnormalised scrape can never slip into the snapshot.
@@ -377,7 +386,7 @@ app/
   t/[id]/                    template detail (+ loading skeleton)
   admin/login, admin/(desk)/ overview, templates, import
   api/templates(.id)         public JSON API
-  api/timing/[id]            does the source page publish per-slot timing?
+  api/timing/[id]            per-slot timing from the scrape proof or the source page
   api/admin/*                login, logout, overrides, import, reset, refresh
   sitemap.ts robots.ts opengraph-image.tsx icon.svg error.tsx not-found.tsx
 components/
@@ -409,10 +418,12 @@ Executed in this workspace:
 - `npm install`, `npm run typecheck`, `npm run lint`, `npm run build` — all clean.
 - `npm run check:enrich` (10 groups — which rows get a detail read, merge priority, failed
   reads leaving rows untouched, relation fallback, order-preserving concurrency cap).
-- `npm run check:timing` (5 groups — embedded JSON in `__NEXT_DATA__` / `application/json` /
+- `npm run check:timing` (8 groups — embedded JSON in `__NEXT_DATA__` / `application/json` /
   flight chunks, media-only collection with the key it lived under, count/runtime/overlap
-  agreement, duplicate collapse and preserved gaps, and silence/broken/hostile pages returning
-  `null`).
+  agreement, duplicate collapse and preserved gaps, silence/broken/hostile pages returning `null`,
+  a scrape proof becoming a sorted de-duplicated schedule, a proof contradicting the catalog row
+  being rejected rather than rounded off, and proof lookup by numeric or string id). The script
+  registers `scripts/alias-hook.mjs`, which teaches plain Node the app's `@/…` alias.
 - `npm run check:cache` (7 groups — daily catalogue / hourly detail revalidate windows, bounded
   in-process TTLs, fail-closed freshness and age, every catalogue read site using the cached
   options, admin refresh purging all three tags, data pages staying dynamic).

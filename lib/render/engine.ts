@@ -191,7 +191,12 @@ export interface Plan {
 export const MIN_SLOT_S = 0.2;
 export const MAX_SLOT_S = 30;
 export const MAX_CLIP_S = 60;
-export const MAX_PLAN_SLOTS = 24;
+/**
+ * Ceiling for every slot count in the product: the workbench's slot strip, the
+ * schedule, and the pacing reader. 24 was too low — the catalog publishes records
+ * with up to 27 slots, and a 15-slot template silently lost three slots.
+ */
+export const MAX_PLAN_SLOTS = 30;
 
 function roundMs(value: number): number {
   return Math.round(value * 1000) / 1000;

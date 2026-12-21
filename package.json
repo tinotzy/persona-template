@@ -14,6 +14,7 @@
     "import:scrape": "node scripts/import-scrape.mjs",
     "import:templary": "node scripts/import-templary.mjs",
     "check:templary": "node scripts/check-templary.mjs",
+    "check:enrich": "node --experimental-strip-types scripts/check-enrich.mjs",
     "fetch:catalog": "node scripts/fetch-catalog.mjs",
     "check:timeline": "node --experimental-strip-types scripts/check-timeline.mjs",
     "check:poster": "node --experimental-strip-types scripts/check-poster.mjs",

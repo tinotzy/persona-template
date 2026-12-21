@@ -17,7 +17,12 @@ import { CopyLink } from "@/components/ui/copy-link";
 import { DetailMedia } from "@/components/templates/detail-media";
 import { TemplateEditor } from "@/components/templates/template-editor";
 import { AppTag, TemplateCard } from "@/components/templates/template-card";
-import { getDataset, getRelatedTemplates, getTemplateById } from "@/lib/data/dataset";
+import {
+  getDataset,
+  getRelatedTemplates,
+  getTemplateById,
+  withDetails,
+} from "@/lib/data/dataset";
 import { jsonLdScript } from "@/lib/json-ld";
 import { describeTemplate } from "@/lib/data/query";
 import {
@@ -75,7 +80,7 @@ export default async function TemplateDetailPage({ params }: PageProps) {
   if (!template) notFound();
 
   const [related, dataset] = await Promise.all([
-    getRelatedTemplates(template, 4),
+    getRelatedTemplates(template, 4).then(withDetails),
     getDataset(),
   ]);
 

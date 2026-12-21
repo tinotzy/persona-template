@@ -17,9 +17,11 @@ import {
   getDataset,
   getEditorialConfig,
   getFeaturedTemplates,
+  withDetails,
 } from "@/lib/data/dataset";
 import { formatCount } from "@/lib/format";
 import { jsonLdScript } from "@/lib/json-ld";
+import type { Template } from "@/lib/data/types";
 import { SITE } from "@/lib/site";
 
 export const metadata: Metadata = {
@@ -47,19 +49,40 @@ export default async function HomePage() {
     catalog[0] ??
     null;
 
-  const picks = (featured.length > 0 ? featured : catalog).slice(0, 5);
+  const pickedRaw = (featured.length > 0 ? featured : catalog).slice(0, 5);
+  const freshRaw = [
+    ...catalog.filter((item) => !item.relationOnly && !item.featured).slice(-8),
+  ].reverse();
+  const capcutRaw = catalog.filter((item) => item.app === "capcut").slice(0, 3);
+  const alightRaw = catalog.filter((item) => item.app === "alight-motion").slice(0, 3);
+
+  // The creator handle and song credit only exist on the detail endpoint, so the
+  // rows the home page actually renders get one detail read each (capped).
+  const rendered = await withDetails(
+    Array.from(
+      new Map(
+        [...(hero ? [hero] : []), ...pickedRaw, ...freshRaw, ...capcutRaw, ...alightRaw].map(
+          (item) => [item.id, item],
+        ),
+      ).values(),
+    ),
+  );
+  const detailed = new Map(rendered.map((item) => [item.id, item]));
+  const detailOf = (item: Template): Template => detailed.get(item.id) ?? item;
+
+  const picks = pickedRaw.map(detailOf);
   const lead = picks[0] ?? null;
   const supporting = picks.slice(1, 5);
 
-  const fresh = [...catalog.filter((item) => !item.relationOnly && !item.featured).slice(-8)].reverse();
+  const fresh = freshRaw.map(detailOf);
 
   const spotlight =
     picks.find((item) => item.id !== lead?.id && item.app === "alight-motion") ??
     picks[1] ??
     null;
 
-  const capcutSamples = catalog.filter((item) => item.app === "capcut").slice(0, 3);
-  const alightSamples = catalog.filter((item) => item.app === "alight-motion").slice(0, 3);
+  const capcutSamples = capcutRaw.map(detailOf);
+  const alightSamples = alightRaw.map(detailOf);
 
   const tickerTitles = Array.from(
     new Set([...picks.map((item) => item.title), ...fresh.slice(0, 4).map((item) => item.title)]),
@@ -88,7 +111,7 @@ export default async function HomePage() {
       />
 
       <Hero
-        hero={hero}
+        hero={hero ? detailOf(hero) : null}
         capcutCount={stats.capcut}
         alightCount={stats.alightMotion}
         recordCount={stats.total}

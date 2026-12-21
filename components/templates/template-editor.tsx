@@ -10,6 +10,7 @@ import {
   Crop,
   Download,
   ImagePlus,
+  Link2,
   Loader2,
   Pause,
   Pencil,
@@ -22,6 +23,7 @@ import {
 } from "lucide-react";
 
 import { cn } from "@/lib/cn";
+import { decodeShareState, encodeShareState } from "@/lib/editor/share-state";
 import {
   aspectOf,
   canvasSize,
@@ -170,6 +172,9 @@ export function TemplateEditor({
   const [transforms, setTransforms] = useState<Array<SlotTransform | null>>([]);
   const [timeS, setTimeS] = useState(0);
   const [quality, setQuality] = useState<Quality>("1080");
+  /** True when this session opened from a link that carried settings. */
+  const [shareRestored, setShareRestored] = useState(false);
+  const [shareCopied, setShareCopied] = useState(false);
   const [fps, setFps] = useState<30 | 60>(30);
   const [dragging, setDragging] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -612,6 +617,95 @@ export function TemplateEditor({
       setExportError("Perekaman gagal di browser ini. Coba Chrome di desktop atau Android.");
     } finally {
       setExporting(false);
+    }
+  };
+
+  /* ------------------------------------------------- settings in the URL hash */
+
+  /**
+   * Restore a recipe that a reload or a shared link carried. Runs once on mount,
+   * because the hash is only readable in the browser — reading it during render
+   * would make the server and client disagree. Photos never travel; a schedule and
+   * a look do.
+   */
+  const restoredRef = useRef(false);
+  useEffect(() => {
+    if (restoredRef.current) return;
+    restoredRef.current = true;
+
+    const shared = decodeShareState(window.location.hash);
+    if (!shared) return;
+
+    let applied = false;
+    if (shared.presetId && PRESETS.some((preset) => preset.id === shared.presetId)) {
+      setPresetId(shared.presetId as PresetId);
+      applied = true;
+    }
+    if (shared.fit) {
+      setFit(shared.fit);
+      applied = true;
+    }
+    if (shared.quality) {
+      setQuality(shared.quality);
+      applied = true;
+    }
+    if (shared.fps) {
+      setFps(shared.fps);
+      applied = true;
+    }
+    if (shared.transforms) {
+      setTransforms(shared.transforms);
+      applied = true;
+    }
+    if (shared.pacing && shared.pacing.length === total) {
+      setPacing(shared.pacing);
+      // A shared schedule is a choice already made: the source lookup must not
+      // replace it under the visitor's feet.
+      pacingTouchedRef.current = true;
+      applied = true;
+    }
+    if (applied) setShareRestored(true);
+  }, [total]);
+
+  /** Keep the hash in step with what is on screen, without spamming history. */
+  useEffect(() => {
+    if (!restoredRef.current) return;
+    const timer = window.setTimeout(() => {
+      const hash = encodeShareState({
+        pacing,
+        presetId,
+        fit,
+        quality,
+        fps,
+        transforms,
+      });
+      const next = `${window.location.pathname}${window.location.search}${hash}`;
+      if (next !== `${window.location.pathname}${window.location.search}${window.location.hash}`) {
+        window.history.replaceState(null, "", next);
+      }
+    }, 250);
+    return () => window.clearTimeout(timer);
+  }, [pacing, presetId, fit, quality, fps, transforms]);
+
+  const copySettingsLink = async () => {
+    const hash = encodeShareState({ pacing, presetId, fit, quality, fps, transforms });
+    const url = `${window.location.origin}${window.location.pathname}${window.location.search}${hash}`;
+    try {
+      if (navigator.clipboard?.writeText) await navigator.clipboard.writeText(url);
+      else {
+        const area = document.createElement("textarea");
+        area.value = url;
+        area.style.position = "fixed";
+        area.style.opacity = "0";
+        document.body.appendChild(area);
+        area.select();
+        document.execCommand("copy");
+        document.body.removeChild(area);
+      }
+      setShareCopied(true);
+      window.setTimeout(() => setShareCopied(false), 2000);
+    } catch {
+      setShareCopied(false);
     }
   };
 
@@ -1163,6 +1257,23 @@ export function TemplateEditor({
                 {MIN_SLOT_S}s–{MAX_SLOT_S}s per slot · maks {MAX_CLIP_S}s
               </span>
             </div>
+          </div>
+
+          <div className="mt-2 flex flex-wrap items-center justify-between gap-x-2 gap-y-1 rounded-xl border border-dashed border-line px-2.5 py-1.5">
+            <p className="text-[10px] leading-relaxed text-ink-mute">
+              {shareRestored
+                ? "Setelan ini dibuka dari tautan — pacing, preset, dan bingkai ikut. Fotonya tetap di perangkatmu."
+                : "Pacing, preset, dan bingkai ikut tersimpan di tautan halaman ini, jadi refresh atau kirim ke orang lain nggak menghapus setelanmu."}
+            </p>
+            <button
+              type="button"
+              onClick={copySettingsLink}
+              aria-live="polite"
+              className="btn btn-sm btn-paper shrink-0"
+            >
+              <Link2 className="h-3 w-3" strokeWidth={2.8} />
+              {shareCopied ? "Tautan disalin" : "Salin tautan setelan"}
+            </button>
           </div>
 
           <div className="mt-3 rounded-xl border border-line px-2.5 py-2">

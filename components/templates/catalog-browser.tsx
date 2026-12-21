@@ -262,8 +262,12 @@ export function CatalogBrowser({
   }, [filters, lockedApp, meta.facets.durations, meta.facets.slots]);
 
   const showSkeleton = status === "loading";
-  const rangeStart = meta.total === 0 ? 0 : (meta.page - 1) * initialQuery.limit + 1;
-  const rangeEnd = Math.min(meta.page * initialQuery.limit, meta.total);
+  // Infinite scroll appends pages, so what is on screen is every loaded record —
+  // not just the last page. Counting appended pages here would print "73–96"
+  // under a grid that is actually showing 1–96.
+  const loaded = items.length;
+  const rangeStart = meta.total === 0 || loaded === 0 ? 0 : 1;
+  const rangeEnd = Math.min(loaded, meta.total);
 
   return (
     <section aria-label="Template catalog">

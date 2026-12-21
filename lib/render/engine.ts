@@ -620,10 +620,10 @@ export function transitionLabel(plan: Plan): string {
         .filter((kind): kind is TransitionKind => Boolean(kind)),
     ),
   );
-  return kinds.length > 0 ? kinds.join(" / ") : "single slot, no cut";
+  return kinds.length > 0 ? kinds.join(" / ") : "satu slot, tanpa potongan";
 }
 
 /** Describe a plan in one line — used by the workbench summary. */
 export function describePlan(plan: Plan): string {
-  return `${plan.slotCount} slots · ${plan.durationS.toFixed(1)}s · ${transitionLabel(plan)}`;
+  return `${plan.slotCount} slot · ${plan.durationS.toFixed(1)}s · ${transitionLabel(plan)}`;
 }

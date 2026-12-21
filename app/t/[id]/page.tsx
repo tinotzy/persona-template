@@ -102,9 +102,9 @@ export default async function TemplateDetailPage({ params }: PageProps) {
       value:
         template.slots === null
           ? null
-          : `${template.slots} ${template.slots === 1 ? "slot" : "slots"}`,
+          : `${template.slots} slot`,
     },
-    { label: "Tier", value: template.tier },
+    { label: "Tier", value: template.tier === "free" ? "gratis" : template.tier },
     { label: "Paket", value: template.packageId, mono: true },
     {
       label: "Preview MP4",
@@ -186,7 +186,9 @@ export default async function TemplateDetailPage({ params }: PageProps) {
             <AppTag app={template.app} />
             <span className="tag bg-paper-deep">#{template.id}</span>
             {template.featured ? <span className="tag bg-yellow">Pilihan editor</span> : null}
-            {template.tier ? <span className="tag bg-green">{template.tier}</span> : null}
+            {template.tier ? (
+              <span className="tag bg-green">{template.tier === "free" ? "gratis" : template.tier}</span>
+            ) : null}
             {template.variants.length > 1 ? (
               <span className="tag bg-blue">{template.variants.length} rasio</span>
             ) : null}

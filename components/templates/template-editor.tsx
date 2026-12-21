@@ -634,7 +634,7 @@ export function TemplateEditor({
               width={size.width}
               height={size.height}
               className="block h-auto w-full"
-              aria-label={`${total}-slot preview at ${ratio ?? "the source ratio"}`}
+              aria-label={`Preview ${total} slot pada ${ratio ?? "rasio sumber"}`}
             />
 
             <div className="pointer-events-none absolute left-2 top-2 grid h-7 min-w-7 place-items-center rounded-full bg-paper/90 px-1.5 text-[11px] font-bold text-ink backdrop-blur">
@@ -775,7 +775,7 @@ export function TemplateEditor({
                       <button
                         type="button"
                         onClick={() => removeAt(index)}
-                        aria-label={`Remove photo from slot ${index + 1}`}
+                        aria-label={`Hapus foto dari slot ${index + 1}`}
                         className="absolute right-0.5 top-0.5 grid h-6 w-6 place-items-center rounded-xl border border-line bg-paper transition-colors hover:bg-coral"
                       >
                         <X className="h-3 w-3" strokeWidth={3} />
@@ -783,7 +783,7 @@ export function TemplateEditor({
                       <button
                         type="button"
                         onClick={() => openPicker(index)}
-                        aria-label={`Replace photo in slot ${index + 1}`}
+                        aria-label={`Ganti foto di slot ${index + 1}`}
                         className="absolute bottom-0 right-0 grid h-6 w-6 place-items-center rounded-full border border-line bg-paper transition-colors hover:bg-blue"
                       >
                         <Pencil className="h-3 w-3" strokeWidth={3} />
@@ -793,7 +793,7 @@ export function TemplateEditor({
                     <button
                       type="button"
                       onClick={() => openPicker(index)}
-                      aria-label={`Add photo to slot ${index + 1}`}
+                      aria-label={`Tambah foto ke slot ${index + 1}`}
                       className="grid h-full w-full place-items-center transition-colors hover:bg-paper"
                     >
                       <ImagePlus className="h-5 w-5 text-ink/55" strokeWidth={2.4} />
@@ -810,7 +810,7 @@ export function TemplateEditor({
           <div className="mt-3 rounded-xl border border-line bg-paper-dim px-2.5 py-2">
             <div className="flex items-center justify-between gap-2">
               <p className="font-mono text-[9px] font-bold uppercase tracking-[0.16em]">
-                Framing · slot {active + 1}
+                Bingkai · slot {active + 1}
               </p>
               <button
                 type="button"
@@ -947,7 +947,7 @@ export function TemplateEditor({
               </div>
             </div>
             <p className="mt-1 font-mono text-[9px] uppercase tracking-[0.1em] text-ink/60">
-              {exportSize.width}×{exportSize.height} · {fps} fps · MP4 (WebM fallback)
+              {exportSize.width}×{exportSize.height} · {fps} fps · MP4 (cadangan WebM)
             </p>
           </div>
 
@@ -988,7 +988,7 @@ export function TemplateEditor({
                 Simpan {fileName}.{result.ext}
               </a>
               <p className="mt-1.5 font-mono text-[9px] uppercase tracking-[0.1em] text-ink/70">
-                {presetById(presetId).name} · {total} slot · {clipLength.toFixed(1)}s · crop {fit}
+                {presetById(presetId).name} · {total} slot · {clipLength.toFixed(1)}s · potong {fit}
               </p>
               <p className="mt-0.5 font-mono text-[9px] uppercase tracking-[0.1em] text-ink/70">
                 {result.spec} · {quality === "source" ? "resolusi asli" : quality === "1080" ? "1080p" : "720p"}
@@ -1009,7 +1009,7 @@ export function TemplateEditor({
               ada file yang diunggah.
             </p>
             <p className="mt-2 text-[10.5px] text-ink-mute">
-              Record #{templateId} · {playing ? "memutar" : exporting ? "merekam" : "idle"}
+              Record #{templateId} · {playing ? "memutar" : exporting ? "merekam" : "siap"}
             </p>
             <a
               href={sourceEditorUrl}

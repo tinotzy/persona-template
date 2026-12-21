@@ -239,7 +239,7 @@ ok("edge-case records still render", () => {
       const frame = frameAt({ ...baseEnv, ...item, presetId: preset.id }, plan.durationS / 2);
       assert.ok(frame.ops.length > 0);
       assert.ok(frame.ops.length < 60, `${preset.id} produced ${frame.ops.length} ops`);
-      assert.equal(describePlan(plan).includes("slots"), true);
+      assert.equal(describePlan(plan).startsWith(`${plan.slotCount} slot ·`), true);
     }
   }
 });

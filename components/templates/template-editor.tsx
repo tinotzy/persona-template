@@ -23,6 +23,11 @@ import {
 } from "lucide-react";
 
 import { cn } from "@/lib/cn";
+import {
+  bitrateFor,
+  describeExportBudget,
+  isHeavyExport,
+} from "@/lib/editor/export-budget";
 import { decodeShareState, encodeShareState } from "@/lib/editor/share-state";
 import {
   aspectOf,
@@ -544,7 +549,7 @@ export function TemplateEditor({
       const stream = out.captureStream(fps);
       const recorder = new MediaRecorder(stream, {
         mimeType: mime,
-        videoBitsPerSecond: Math.round(outSize.width * outSize.height * fps * 0.09),
+        videoBitsPerSecond: bitrateFor({ ...outSize, fps }),
       });
       recorderRef.current = recorder;
       const chunks: BlobPart[] = [];
@@ -959,7 +964,7 @@ export function TemplateEditor({
                     />
                   </div>
                   <button type="button" onClick={cancelExport} className="btn btn-sm btn-paper mt-3">
-                    Cancel
+                    Batalkan
                   </button>
                 </div>
               </div>
@@ -970,11 +975,11 @@ export function TemplateEditor({
             <div
               role="slider"
               tabIndex={0}
-              aria-label="Timeline position"
+              aria-label="Posisi di timeline"
               aria-valuemin={0}
               aria-valuemax={Math.round(clipLength * 10) / 10}
               aria-valuenow={Math.round(timeS * 10) / 10}
-              aria-valuetext={`${formatClock(timeS)} of ${formatClock(clipLength)}`}
+              aria-valuetext={`${formatClock(timeS)} dari ${formatClock(clipLength)}`}
               onPointerDown={startScrub}
               onPointerMove={moveScrub}
               onKeyDown={keyScrub}
@@ -1322,6 +1327,16 @@ export function TemplateEditor({
             <p className="mt-1 font-mono text-[9px] uppercase tracking-[0.1em] text-ink/60">
               {exportSize.width}×{exportSize.height} · {fps} fps · MP4 (cadangan WebM)
             </p>
+            <p className="mt-1 text-[10px] leading-relaxed text-ink-mute">
+              {filled > 0
+                ? `Perkiraan hasil: ${describeExportBudget({ ...exportSize, fps }, clipLength)} — target bitrate recorder, hasil aslinya bisa sedikit beda.`
+                : describeExportBudget({ ...exportSize, fps }, 0)}
+            </p>
+            {isHeavyExport({ ...exportSize, fps }, clipLength) && filled > 0 ? (
+              <p className="mt-1 text-[10px] font-semibold leading-relaxed text-ink">
+                File-nya besar buat direkam di HP. Kalau macet, turunkan Res ke 720p atau FPS ke 30.
+              </p>
+            ) : null}
           </div>
 
           <button

@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Check, Link2 } from "lucide-react";
 
-export function CopyLink({ url, label = "Copy link" }: { url: string; label?: string }) {
+export function CopyLink({ url, label = "Salin tautan" }: { url: string; label?: string }) {
   const [copied, setCopied] = useState(false);
 
   const copy = async () => {
@@ -34,7 +34,7 @@ export function CopyLink({ url, label = "Copy link" }: { url: string; label?: st
       ) : (
         <Link2 className="h-4 w-4" strokeWidth={2.8} />
       )}
-      {copied ? "Copied" : label}
+      {copied ? "Tautan disalin" : label}
     </button>
   );
 }

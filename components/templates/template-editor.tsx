@@ -51,6 +51,8 @@ interface TemplateEditorProps {
   height: number | null;
   durationS: number | null;
   appLabel: string;
+  /** The template's own published preview, used as a reference next to the canvas. */
+  previewUrl?: string | null;
   sourceEditorUrl: string;
 }
 
@@ -111,6 +113,7 @@ export function TemplateEditor({
   height,
   durationS,
   appLabel,
+  previewUrl = null,
   sourceEditorUrl,
 }: TemplateEditorProps) {
   const total = Math.max(1, Math.min(MAX_SLOTS, slotCount ?? MAX_SLOTS));
@@ -607,6 +610,24 @@ export function TemplateEditor({
         </span>
       </div>
 
+      {/* ------------------------------------------------------- hand-off */}
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line bg-accent/[0.06] px-3 py-2">
+        <p className="max-w-[62ch] text-[11.5px] leading-relaxed text-ink-soft">
+          Template aslinya pakai transisi, teks, dan keyframe yang{" "}
+          <strong>nggak pernah dipublikasikan</strong> CapCut/Alight — jadi workbench ini
+          menyusun versi Persona dari fotomu. Buat efek aslinya, buka template di app-nya.
+        </p>
+        <a
+          href={sourceEditorUrl}
+          target="_blank"
+          rel="noreferrer noopener"
+          className="btn btn-sm btn-primary"
+        >
+          <ArrowUpRight className="h-3.5 w-3.5" strokeWidth={2.8} />
+          Buka template aslinya
+        </a>
+      </div>
+
       <div className="grid gap-4 p-3 sm:p-4 lg:grid-cols-12">
         {/* ------------------------------------------------------------ stage */}
         <div className="lg:col-span-7">
@@ -750,6 +771,33 @@ export function TemplateEditor({
               ) : null}
             </div>
           </div>
+          {previewUrl ? (
+            <figure className="mt-3 overflow-hidden rounded-xl border border-line bg-paper">
+              <div className="flex items-center justify-between gap-2 border-b border-line bg-paper-dim px-3 py-1.5">
+                <figcaption className="font-mono text-[9px] uppercase tracking-[0.14em] text-ink-mute">
+                  Template asli · preview sumbernya
+                </figcaption>
+                <span className="font-mono text-[9px] uppercase tracking-[0.14em] text-ink-mute">
+                  referensi
+                </span>
+              </div>
+              <video
+                src={previewUrl}
+                controls
+                loop
+                playsInline
+                muted
+                preload="none"
+                aria-label={`Preview template asli ${appLabel}`}
+                className="w-full bg-ink"
+                style={{ aspectRatio: String(aspect) }}
+              />
+              <p className="border-t border-line px-3 py-1.5 text-[10.5px] leading-relaxed text-ink-mute">
+                Foto placeholder template ini sudah menempel di video — bandingkan irama dan
+                urutannya, lalu susun fotomu di canvas atas.
+              </p>
+            </figure>
+          ) : null}
         </div>
 
         {/* ------------------------------------------------------------ slots */}

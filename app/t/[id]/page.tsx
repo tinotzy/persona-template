@@ -445,8 +445,8 @@ export default async function TemplateDetailPage({ params }: PageProps) {
           title="Pakai dengan fotomu"
           description={
             template.slots === null
-              ? `Record ini nggak menerbitkan jumlah slot. Masukkan fotomu sampai 12 frame di ${template.ratio ?? "rasio sumbernya"}, cek pacing-nya, lalu export klipnya — semua di browser.`
-              : `Masukkan fotomu ke ${template.slots} slot yang terbit, cek pacing di ${template.ratio ?? "rasio sumbernya"}, lalu export klipnya. Rendering terjadi di perangkatmu, bukan di server kami.`
+              ? `Record ini nggak menerbitkan jumlah slot. Masukkan fotomu sampai 12 frame di ${template.ratio ?? "rasio sumbernya"}, cek pacing-nya, lalu export klipnya — semua di browser. Workbench merender versi Persona: transisi dan teks asli template cuma ada di project ${appName}.`
+              : `Masukkan fotomu ke ${template.slots} slot yang terbit, cek pacing di ${template.ratio ?? "rasio sumbernya"}, lalu export klipnya. Rendering terjadi di perangkatmu, bukan di server kami — dan transisi serta teks asli template cuma ada di project ${appName}.`
           }
         />
         <div className="mt-6">
@@ -458,6 +458,7 @@ export default async function TemplateDetailPage({ params }: PageProps) {
             height={template.height}
             durationS={template.durationS}
             appLabel={appName}
+            previewUrl={template.previewUrl}
             sourceEditorUrl={template.pageUrl}
           />
         </div>

@@ -1,13 +1,13 @@
 const STEPS = [
   {
     index: "01",
-    title: "Cari frame-nya",
+    title: "Cari bingkainya",
     body: "Filter berdasarkan aplikasi, rasio, jumlah slot foto, dan durasi. Semua nilai diambil dari record publik, jadi yang lo lihat itu isi project aslinya.",
   },
   {
     index: "02",
     title: "Cek preview-nya",
-    body: "Preview MP4-nya muter langsung, muted. Cover dan preview di-stream dari indeks sumber — nggak ada yang dirender ulang atau dipalsukan.",
+    body: "Preview MP4-nya muter langsung, muted. Sampul dan preview di-stream dari indeks sumber — nggak ada yang dirender ulang atau dipalsukan.",
   },
   {
     index: "03",

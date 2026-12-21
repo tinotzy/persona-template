@@ -849,7 +849,7 @@ export function TemplateEditor({
               </div>
             ) : (
               <p className="mt-1.5 font-mono text-[9px] uppercase tracking-[0.1em] text-ink/60">
-                Masukkan foto ke slot ini buat atur framing.
+                Masukkan foto ke slot ini buat atur bingkainya.
               </p>
             )}
           </div>

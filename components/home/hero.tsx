@@ -109,7 +109,7 @@ export function Hero({ hero, capcutCount, alightCount, recordCount }: HeroProps)
                 <div className="relative aspect-[4/5]">
                   <CoverImage
                     src={hero.coverUrl}
-                    alt={`${hero.title} cover`}
+                    alt={`sampul ${hero.title}`}
                     appLabel={hero.appLabel}
                     ratio={hero.ratio}
                     posterId={hero.id}

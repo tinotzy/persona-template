@@ -92,7 +92,7 @@ export function DetailMedia({
             <div className="relative aspect-[4/5] max-h-[70vh] w-full overflow-hidden sm:aspect-[3/4]">
               <CoverImage
                 src={coverUrl}
-                alt={`${title} cover`}
+                alt={`sampul ${title}`}
                 appLabel={appLabel}
                 ratio={ratio}
                 posterId={templateId}

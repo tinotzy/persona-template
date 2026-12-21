@@ -62,7 +62,7 @@ export function SpotlightBand({ template, note, updatedAt }: SpotlightBandProps)
             <div className="relative aspect-[4/5] overflow-hidden bg-paper-dim">
               <CoverImage
                 src={template.coverUrl}
-                alt={`${titleOf(template)} cover`}
+                alt={`sampul ${titleOf(template)}`}
                 appLabel={template.appLabel}
                 ratio={template.ratio}
                 posterId={template.id}

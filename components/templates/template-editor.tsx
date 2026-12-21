@@ -83,6 +83,8 @@ interface ExportResult {
 type Quality = "720" | "1080" | "source";
 
 const FRAMING = { zoom: 1, offsetX: 0, offsetY: 0 } as const;
+/** The slot grid is three columns wide; arrows move by one cell, so this matters. */
+const SLOT_COLUMNS = 3;
 
 function formatClock(seconds: number): string {
   const safe = Math.max(0, seconds);
@@ -131,6 +133,14 @@ export function TemplateEditor({
 
   const [photos, setPhotos] = useState<SlotList>([]);
   const [active, setActive] = useState(0);
+  /**
+   * Which tile the keyboard is on. Kept apart from `active`, because the playhead
+   * moves `active` every frame while the clip plays and a roving tabindex must not
+   * chase it. Arrow keys move both, so the framing panel follows the tile you walk
+   * onto.
+   */
+  const [focusIndex, setFocusIndex] = useState(0);
+  const tileRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const [playing, setPlaying] = useState(false);
   const [fit, setFit] = useState<"fill" | "fit">("fill");
   const [presetId, setPresetId] = useState<PresetId>(() =>
@@ -605,6 +615,11 @@ export function TemplateEditor({
     }
   };
 
+  /** A record with fewer slots must never leave the keyboard pointing past the end. */
+  useEffect(() => {
+    setFocusIndex((current) => Math.min(current, total - 1));
+  }, [total]);
+
   /* --------------------------------------------------- pacing from the source */
 
   useEffect(() => {
@@ -663,6 +678,38 @@ export function TemplateEditor({
     setPacing(null);
     setResult(null);
     setExportError(null);
+  };
+
+  /* ------------------------------------------------------------- slot keys */
+
+  /**
+   * Walk the slot strip from the keyboard: arrows move by one cell (the grid is
+   * three wide), Home/End jump to the ends. Moving also parks the playhead, so the
+   * framing panel below follows the tile the visitor landed on instead of whatever
+   * frame the loop happened to be drawing.
+   */
+  const slotKey = (event: ReactKeyboardEvent<HTMLButtonElement>, index: number) => {
+    const next =
+      event.key === "ArrowRight"
+        ? index + 1
+        : event.key === "ArrowLeft"
+          ? index - 1
+          : event.key === "ArrowDown"
+            ? index + SLOT_COLUMNS
+            : event.key === "ArrowUp"
+              ? index - SLOT_COLUMNS
+              : event.key === "Home"
+                ? 0
+                : event.key === "End"
+                  ? total - 1
+                  : null;
+    if (next === null) return;
+    event.preventDefault();
+    const target = Math.max(0, Math.min(total - 1, next));
+    setFocusIndex(target);
+    setPlaying(false);
+    setActive(target);
+    tileRefs.current[target]?.focus();
   };
 
   /* ------------------------------------------------------------------- ui */
@@ -848,8 +895,14 @@ export function TemplateEditor({
 
           <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
             <p className="text-[10.5px] text-ink-mute">
-              {filled}/{total} terisi · mode {fit === "fill" ? "isi" : "pas"} ·{" "}
-              {durationS ? `${durationS.toFixed(1)}s durasi` : `${clipLength.toFixed(1)}s klip`}
+              <span aria-live="polite">
+                {filled}/{total} terisi · mode {fit === "fill" ? "isi" : "pas"} ·{" "}
+                {durationS ? `${durationS.toFixed(1)}s durasi` : `${clipLength.toFixed(1)}s klip`}
+              </span>
+              <span className="sr-only">
+                {" "}
+                Pakai panah kiri, kanan, atas, bawah untuk pindah slot; Home dan End ke ujung.
+              </span>
             </p>
             <div className="flex flex-wrap gap-1.5">
               <button type="button" onClick={() => openPicker(null)} className="btn btn-sm btn-paper">
@@ -895,7 +948,10 @@ export function TemplateEditor({
 
         {/* ------------------------------------------------------------ slots */}
         <div className="lg:col-span-5">
-          <ul className="grid grid-cols-3 gap-2">
+          <ul
+            aria-label={`Slot foto — ${filled} dari ${total} terisi`}
+            className="grid grid-cols-3 gap-2"
+          >
             {slots.map((photo, index) => (
               <li key={index}>
                 <div
@@ -917,25 +973,37 @@ export function TemplateEditor({
                         type="button"
                         onClick={() => removeAt(index)}
                         aria-label={`Hapus foto dari slot ${index + 1}`}
-                        className="absolute right-0.5 top-0.5 grid h-6 w-6 place-items-center rounded-xl border border-line bg-paper transition-colors hover:bg-coral"
+                        className="absolute right-0.5 top-0.5 grid h-6 w-6 place-items-center rounded-xl border border-line bg-paper transition-colors hover:bg-coral focus-visible:outline-offset-[-3px]"
                       >
                         <X className="h-3 w-3" strokeWidth={3} />
                       </button>
                       <button
+                        ref={(node) => {
+                          tileRefs.current[index] = node;
+                        }}
                         type="button"
+                        tabIndex={index === focusIndex ? 0 : -1}
                         onClick={() => openPicker(index)}
+                        onFocus={() => setFocusIndex(index)}
+                        onKeyDown={(event) => slotKey(event, index)}
                         aria-label={`Ganti foto di slot ${index + 1}`}
-                        className="absolute bottom-0 right-0 grid h-6 w-6 place-items-center rounded-full border border-line bg-paper transition-colors hover:bg-blue"
+                        className="absolute bottom-0 right-0 grid h-6 w-6 place-items-center rounded-full border border-line bg-paper transition-colors hover:bg-blue focus-visible:outline-offset-[-3px]"
                       >
                         <Pencil className="h-3 w-3" strokeWidth={3} />
                       </button>
                     </>
                   ) : (
                     <button
+                      ref={(node) => {
+                        tileRefs.current[index] = node;
+                      }}
                       type="button"
+                      tabIndex={index === focusIndex ? 0 : -1}
                       onClick={() => openPicker(index)}
+                      onFocus={() => setFocusIndex(index)}
+                      onKeyDown={(event) => slotKey(event, index)}
                       aria-label={`Tambah foto ke slot ${index + 1}`}
-                      className="grid h-full w-full place-items-center transition-colors hover:bg-paper"
+                      className="grid h-full w-full place-items-center transition-colors hover:bg-paper focus-visible:outline-offset-[-3px]"
                     >
                       <ImagePlus className="h-5 w-5 text-ink/55" strokeWidth={2.4} />
                     </button>

@@ -208,6 +208,10 @@ node tools/scraper.js --compact                   # drop the detail payloads, ke
 `axios` and `cheerio` are the scraper's own dependencies. Install them with `--no-save` so the
 Next.js build stays lean — the app itself never imports the scraper.
 
+This is the only scraper in the repository. The earlier, dependency-free
+`scripts/scraper-templateviral.js` was removed in its favour: it only collected the index and
+could not tell whether a template was actually editable.
+
 `node scripts/import-templary.mjs` then maps the Templary shape (`platform`, `aspectRatio`,
 `duration`, `resolution`, `metadata.photoCount`, `editor.requirements`) onto this site's raw
 record shape, validates ratios/durations/slot counts again, and writes four files:

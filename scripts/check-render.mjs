@@ -16,7 +16,16 @@ import {
   isHeavyExport,
   megabitsPerSecond,
 } from "../lib/editor/export-budget.ts";
-import { urlsToRevoke } from "../lib/editor/slot-history.ts";
+import {
+  HISTORY_LIMIT,
+  droppedSnapshots,
+  emptyHistory,
+  pushSnapshot,
+  redoSnapshot,
+  undoSnapshot,
+  urlsInUse,
+  urlsToRevoke,
+} from "../lib/editor/slot-history.ts";
 
 const engine = await import("../lib/render/engine.ts");
 const {
@@ -542,6 +551,114 @@ ok("undoing a slot change never frees a URL that is back on screen", () => {
   const wide = Array.from({ length: 27 }, (_, index) => photo(`blob:${index}`));
   const cleared = wide.map(() => undefined);
   assert.equal(urlsToRevoke(wide, cleared).length, 27);
+});
+
+ok("the slot history is bounded, and a new edit invalidates the redo branch", () => {
+  let state = emptyHistory();
+  assert.deepEqual(state, { past: [], future: [] });
+
+  // Three edits, three restore points, newest last.
+  for (const label of ["a", "b", "c"]) state = pushSnapshot(state, label, 8);
+  assert.deepEqual(state.past, ["a", "b", "c"]);
+
+  // Undo walks back one step and parks what is on screen as the redo target.
+  const step = undoSnapshot(state, "d");
+  assert.ok(step);
+  assert.equal(step.restored, "c");
+  assert.deepEqual(step.state.past, ["a", "b"]);
+  assert.deepEqual(step.state.future, ["d"]);
+
+  // A fresh edit after an undo drops that redo branch entirely.
+  const afterEdit = pushSnapshot(step.state, "c2", 8);
+  assert.deepEqual(afterEdit.future, []);
+  assert.deepEqual(afterEdit.past, ["a", "b", "c2"]);
+
+  // The cap keeps the newest entries and reports the ones it let go, so their blob URLs
+  // can be freed instead of leaking.
+  let capped = emptyHistory();
+  for (let index = 0; index < HISTORY_LIMIT + 3; index += 1) {
+    const before = capped;
+    capped = pushSnapshot(capped, `s${index}`, HISTORY_LIMIT);
+    if (index >= HISTORY_LIMIT) {
+      assert.deepEqual(droppedSnapshots(before, capped), [`s${index - HISTORY_LIMIT}`]);
+    }
+  }
+  assert.equal(capped.past.length, HISTORY_LIMIT);
+  assert.equal(capped.past[0], `s3`);
+  assert.equal(capped.past.at(-1), `s${HISTORY_LIMIT + 2}`);
+});
+
+ok("undo and redo stop at the ends instead of wrapping", () => {
+  const state = emptyHistory();
+  assert.equal(undoSnapshot(state, "now"), null, "nothing to undo on an empty history");
+  assert.equal(redoSnapshot(state, "now"), null, "nothing to redo either");
+
+  const one = pushSnapshot(state, "before", 8);
+  const undone = undoSnapshot(one, "now");
+  assert.deepEqual(undone.state.past, []);
+  assert.deepEqual(undone.state.future, ["now"], "undo parks what was on screen");
+
+  const redone = redoSnapshot(undone.state, "before");
+  assert.equal(redone.restored, "now", "redo restores what undo parked");
+  assert.deepEqual(redone.state.past, ["before"]);
+  assert.deepEqual(redone.state.future, []);
+  assert.equal(redoSnapshot(redone.state, "now"), null, "redo stops after the last parked state");
+
+  // Round trip: undo -> redo -> undo lands on the same state twice.
+  const back = undoSnapshot(redone.state, "now");
+  assert.equal(back.restored, "before");
+});
+
+ok("history keeps a URL alive while any snapshot still refers to it", () => {
+  const a = [{ url: "blob:a" }];
+  const b = [{ url: "blob:b" }, undefined];
+
+  // Nothing on screen, but both snapshots are still in the history.
+  assert.deepEqual([...urlsInUse([], [a, b])].sort(), ["blob:a", "blob:b"]);
+  // What is on screen counts too, and duplicates collapse.
+  assert.deepEqual([...urlsInUse([...a, ...a], [a])], ["blob:a"]);
+  // Once the snapshots are gone, nothing is in use — which is when the caller may free.
+  assert.equal(urlsInUse([], []).size, 0);
+
+  // A real sequence: two photos removed, one undo, then the branch is dropped.
+  let history = emptyHistory();
+  history = pushSnapshot(history, [a[0]], 8);
+  history = pushSnapshot(history, [], 8);
+  assert.equal(urlsInUse([], history.past).size, 1, "only the last snapshot still holds one");
+
+  const step = undoSnapshot(history, []);
+  assert.equal(step.restored.length, 0);
+  // The entry that left the history holds no photos, so nothing may be freed for it.
+  for (const snapshot of droppedSnapshots(history, step.state)) {
+    assert.equal(urlsToRevoke(snapshot, [...step.state.past, ...step.state.future].flat()).length, 0);
+  }
+});
+
+ok("what an undo hands back is still in use, so its blob is not freed", () => {
+  const a = [{ url: "blob:a" }];
+  const b = [{ url: "blob:b" }];
+  const c = [{ url: "blob:c" }];
+
+  let history = emptyHistory();
+  history = pushSnapshot(history, a, 8);
+  history = pushSnapshot(history, b, 8);
+
+  const step = undoSnapshot(history, c);
+  assert.ok(step);
+  const remaining = [...step.state.past, ...step.state.future];
+  const inUse = urlsInUse(step.restored, remaining);
+
+  // The restored slot came off the history, so it is only referenced by the snapshot
+  // being restored — the trap this helper's `current` argument exists for.
+  assert.ok(inUse.has("blob:b"), "the slot coming back on screen must count as in use");
+  assert.deepEqual([...urlsInUse(c, remaining)].sort(), ["blob:a", "blob:c"],
+    "asking with the outgoing slots instead would miss blob:b and free it");
+
+  // And the same after redo.
+  const again = redoSnapshot(step.state, step.restored);
+  assert.ok(again);
+  const redone = urlsInUse(again.restored, [...again.state.past, ...again.state.future]);
+  assert.ok(redone.has("blob:c"), "redo must keep the slot it restores alive too");
 });
 
 console.log(`\n${checks} groups passed`);

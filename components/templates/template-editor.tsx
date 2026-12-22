@@ -16,6 +16,7 @@ import {
   Pencil,
   Play,
   RotateCcw,
+  RotateCw,
   ShieldCheck,
   SquareStack,
   Trash2,
@@ -30,7 +31,14 @@ import {
   isHeavyExport,
 } from "@/lib/editor/export-budget";
 import { decodeShareState, encodeShareState } from "@/lib/editor/share-state";
-import { urlsToRevoke } from "@/lib/editor/slot-history";
+import {
+  emptyHistory,
+  pushSnapshot,
+  redoSnapshot,
+  undoSnapshot,
+  urlsInUse,
+  type HistoryState,
+} from "@/lib/editor/slot-history";
 import {
   aspectOf,
   canvasSize,
@@ -182,16 +190,6 @@ export function TemplateEditor({
   /** True when this session opened from a link that carried settings. */
   const [shareRestored, setShareRestored] = useState(false);
   const [shareCopied, setShareCopied] = useState(false);
-  /**
-   * The last destructive slot change, kept for a short window so it can be undone.
-   * Nothing is revoked while it is held: an undo must never hand back a dead blob URL.
-   */
-  const [undoPoint, setUndoPoint] = useState<{
-    photos: SlotList;
-    transforms: Array<SlotTransform | null>;
-    label: string;
-  } | null>(null);
-  const undoTimerRef = useRef<number | null>(null);
   const photosRef = useRef<SlotList>([]);
   const [fps, setFps] = useState<30 | 60>(30);
   const [dragging, setDragging] = useState(false);
@@ -490,65 +488,94 @@ export function TemplateEditor({
   /* ------------------------------------------------------------------ undo */
 
   /** How long a slot change stays recoverable. */
-  const UNDO_WINDOW_MS = 12_000;
+  /** A restore point: the slots and framing as they were before a destructive change. */
+  type SlotSnapshot = {
+    photos: SlotList;
+    transforms: Array<SlotTransform | null>;
+    label: string;
+  };
 
-  /** Forget the restore point and free whatever it was the only owner of. */
-  const dropUndoPoint = useCallback(() => {
-    if (undoTimerRef.current) {
-      window.clearTimeout(undoTimerRef.current);
-      undoTimerRef.current = null;
-    }
-    setUndoPoint((current) => {
-      if (current) {
-        // Only URLs that are neither on screen nor in the snapshot may be freed; that
-        // is what keeps an undo from handing back a revoked blob.
-        for (const url of urlsToRevoke(current.photos, photosRef.current)) {
-          URL.revokeObjectURL(url);
-          urlsRef.current = urlsRef.current.filter((entry) => entry !== url);
-        }
+  const [history, setHistory] = useState<HistoryState<SlotSnapshot>>(() => emptyHistory());
+  const historyRef = useRef<HistoryState<SlotSnapshot>>(history);
+  historyRef.current = history;
+
+  /**
+   * Free object URLs that nothing references any more: not the slots on screen, not any
+   * snapshot still in the undo or redo branch. This is what lets the history hold blobs
+   * safely without leaking them.
+   */
+  const releaseUnreferenced = useCallback(
+    (next: HistoryState<SlotSnapshot>, keep?: SlotList) => {
+      // `keep` is the slot list that is about to be on screen. Undo pops the restored
+      // snapshot off the history before React has painted it, so without this the blobs
+      // being handed back would look unreferenced and get revoked.
+      const inUse = urlsInUse(
+        keep ?? photosRef.current,
+        [...next.past, ...next.future].map((snapshot) => snapshot.photos),
+      );
+      for (const url of [...urlsRef.current]) {
+        if (inUse.has(url)) continue;
+        URL.revokeObjectURL(url);
+        urlsRef.current = urlsRef.current.filter((entry) => entry !== url);
       }
-      return null;
-    });
-  }, []);
-
-  /** Remember the current slots before a destructive change. */
-  const holdUndoPoint = useCallback(
-    (label: string) => {
-      setUndoPoint((current) => {
-        if (current) {
-          for (const url of urlsToRevoke(current.photos, photosRef.current)) {
-            URL.revokeObjectURL(url);
-            urlsRef.current = urlsRef.current.filter((entry) => entry !== url);
-          }
-        }
-        return { photos: photosRef.current, transforms: stateRef.current.transforms, label };
-      });
-      if (undoTimerRef.current) window.clearTimeout(undoTimerRef.current);
-      undoTimerRef.current = window.setTimeout(() => {
-        undoTimerRef.current = null;
-        dropUndoPoint();
-      }, UNDO_WINDOW_MS);
     },
-    [dropUndoPoint],
+    [],
   );
 
-  const undoLast = useCallback(() => {
-    setUndoPoint((current) => {
-      if (!current) return null;
-      setPhotos(current.photos);
-      setTransforms(current.transforms);
-      setResult(null);
-      setExportError(null);
-      setActive(0);
-      return null;
-    });
-    if (undoTimerRef.current) {
-      window.clearTimeout(undoTimerRef.current);
-      undoTimerRef.current = null;
-    }
+  const applyHistory = useCallback(
+    (next: HistoryState<SlotSnapshot>, keep?: SlotList) => {
+      setHistory(next);
+      releaseUnreferenced(next, keep);
+    },
+    [releaseUnreferenced],
+  );
+
+  /** Remember the current slots before a destructive change; a new edit drops redo. */
+  const holdUndoPoint = useCallback(
+    (label: string) => {
+      const snapshot: SlotSnapshot = {
+        photos: photosRef.current,
+        transforms: stateRef.current.transforms,
+        label,
+      };
+      applyHistory(pushSnapshot(historyRef.current, snapshot));
+    },
+    [applyHistory],
+  );
+
+  const restore = useCallback((snapshot: SlotSnapshot) => {
+    setPhotos(snapshot.photos);
+    setTransforms(snapshot.transforms);
+    setResult(null);
+    setExportError(null);
+    setActive(0);
   }, []);
 
-  /** ⌘Z / Ctrl+Z, but never while the visitor is typing in a field. */
+  const undoLast = useCallback(() => {
+    const current: SlotSnapshot = {
+      photos: photosRef.current,
+      transforms: stateRef.current.transforms,
+      label: historyRef.current.past.at(-1)?.label ?? "Perubahan slot",
+    };
+    const step = undoSnapshot(historyRef.current, current);
+    if (!step) return;
+    applyHistory(step.state, step.restored.photos);
+    restore(step.restored);
+  }, [applyHistory, restore]);
+
+  const redoLast = useCallback(() => {
+    const current: SlotSnapshot = {
+      photos: photosRef.current,
+      transforms: stateRef.current.transforms,
+      label: historyRef.current.future.at(-1)?.label ?? "Perubahan slot",
+    };
+    const step = redoSnapshot(historyRef.current, current);
+    if (!step) return;
+    applyHistory(step.state, step.restored.photos);
+    restore(step.restored);
+  }, [applyHistory, restore]);
+
+  /** ⌘Z / Ctrl+Z to undo, ⇧⌘Z / Ctrl+Shift+Z (or Ctrl+Y) to redo — never while typing. */
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement | null;
@@ -556,21 +583,29 @@ export function TemplateEditor({
       if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || target?.isContentEditable) {
         return;
       }
-      if (event.key.toLowerCase() !== "z") return;
       if (!event.metaKey && !event.ctrlKey) return;
-      if (event.shiftKey) return;
-      if (!undoPoint) return;
-      event.preventDefault();
-      undoLast();
+
+      const key = event.key.toLowerCase();
+      if (key === "z" && !event.shiftKey) {
+        if (history.past.length === 0) return;
+        event.preventDefault();
+        undoLast();
+        return;
+      }
+      if ((key === "z" && event.shiftKey) || key === "y") {
+        if (history.future.length === 0) return;
+        event.preventDefault();
+        redoLast();
+      }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [undoPoint, undoLast]);
+  }, [history, undoLast, redoLast]);
 
   const removeAt = (index: number) => {
     if (!photosRef.current[index]) return;
-    // The blob stays alive until the window closes, so removing one photo is undoable
-    // instead of forcing the visitor to pick it again.
+    // The blob stays alive while the history holds it, so removing one photo is
+    // undoable instead of forcing the visitor to pick it again.
     holdUndoPoint("Foto dihapus");
     setPhotos((current) => {
       const next: SlotList = [...current];
@@ -1115,21 +1150,43 @@ export function TemplateEditor({
             </div>
           </div>
 
-          {undoPoint ? (
+          {history.past.length > 0 || history.future.length > 0 ? (
             <div
               role="status"
               className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-ink bg-paper-dim px-2.5 py-1.5"
             >
               <p className="text-[10.5px] leading-relaxed text-ink-soft">
-                {undoPoint.label} · {undoPoint.photos.filter(Boolean).length} foto bisa dikembalikan
+                {history.past.length > 0
+                  ? `${history.past.at(-1)?.label ?? "Perubahan slot"} · ${history.past.length} langkah bisa dibatalkan`
+                  : "Nggak ada yang bisa dibatalkan lagi"}
+                {history.future.length > 0 ? ` · ${history.future.length} bisa diulang` : ""}
               </p>
-              <button type="button" onClick={undoLast} className="btn btn-sm btn-paper shrink-0">
-                <RotateCcw className="h-3 w-3" strokeWidth={2.8} />
-                Urungkan
-                <span className="ml-1 font-mono text-[8.5px] uppercase tracking-[0.08em] text-ink/45">
-                  ⌘Z
-                </span>
-              </button>
+              <div className="flex shrink-0 gap-1.5">
+                <button
+                  type="button"
+                  onClick={undoLast}
+                  disabled={history.past.length === 0}
+                  className="btn btn-sm btn-paper disabled:opacity-40"
+                >
+                  <RotateCcw className="h-3 w-3" strokeWidth={2.8} />
+                  Urungkan
+                  <span className="ml-1 font-mono text-[8.5px] uppercase tracking-[0.08em] text-ink/45">
+                    ⌘Z
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  onClick={redoLast}
+                  disabled={history.future.length === 0}
+                  className="btn btn-sm btn-paper disabled:opacity-40"
+                >
+                  <RotateCw className="h-3 w-3" strokeWidth={2.8} />
+                  Ulangi
+                  <span className="ml-1 font-mono text-[8.5px] uppercase tracking-[0.08em] text-ink/45">
+                    ⇧⌘Z
+                  </span>
+                </button>
+              </div>
             </div>
           ) : null}
           {previewUrl ? (

@@ -95,11 +95,13 @@ effect:
   bounded scroll area (`max-h-[19rem]`, `overscroll-contain`) with a "geser daftar" hint, so a
   27-slot template no longer pushes the export controls a screenful down; the two tile buttons grow
   to 28 px on touch sizes, and the pacing inputs drop to three columns under 380 px.
-- **Undo for slot edits** — removing a photo or clearing all of them used to be final: the
-  object URL was revoked on the spot, so the visitor had to pick 15–27 files again. The workbench
-  now holds the previous slots for 12 seconds ("Foto dihapus · 14 foto bisa dikembalikan") with an
-  Urungkan button and ⌘Z / Ctrl+Z, and only frees a blob once that window closes *and* the URL is
-  not back on screen (`lib/editor/slot-history.ts`). Typing in a field never triggers the shortcut.
+- **Undo and redo for slot edits** — removing a photo or clearing all of them used to be final: the
+  object URL was revoked on the spot, so the visitor had to pick 15–27 files again. The workbench now
+  keeps a bounded history (8 steps) of the slot area and prints "Semua foto dihapus · 2 langkah bisa
+  dibatalkan · 1 bisa diulang" with **Urungkan** / **Ulangi**, ⌘Z / Ctrl+Z and ⇧⌘Z / Ctrl+Shift+Z
+  (Ctrl+Y too). A blob is freed only when no snapshot and no visible slot refers to it
+  (`lib/editor/slot-history.ts`), and a new edit drops the redo branch. Typing in a field never
+  triggers the shortcuts.
 - **Keyboard-walkable slots** — the slot strip is a roving-tabindex grid: one tile is
   tabbable, arrows move by a cell (three columns), Home/End jump to the ends, and walking
   parks the playhead so the framing panel follows the tile you land on. Focus rings sit
@@ -474,7 +476,7 @@ lib/render/                  own render engine (engine.ts) + canvas painter (pai
 lib/link/parse.ts            pure link parsing + SSRF guard for "build from a link"
 lib/editor/timeline.ts       aspect ratio, canvas size, clip length helpers
 lib/editor/share-state.ts    workbench settings encoded into the URL hash
-lib/editor/slot-history.ts   which blob URLs may be freed after an undo window
+lib/editor/slot-history.ts   bounded undo/redo history and which blob URLs may be freed
 lib/editor/export-budget.ts   bitrate, size estimate and the line shown before recording
 lib/cover-poster.ts          deterministic fallback cover posters
 data/                        bundled snapshot + editorial selection
@@ -525,14 +527,15 @@ Executed in this workspace:
   source detection, meta/entity parsing, ISO durations, ratio mapping, CapCut and Alight
   drafts, oEmbed drafts with caption template links, title de-branding + app inference,
   metadata-free pages),
-  `npm run check:render` (18 groups — schedule
+  `npm run check:render` (22 groups — schedule
   tiling, easing, preset determinism, frame stability, op bounds and canvas coverage, each
   transition kind, empty slots, clamping, edge-case records, chrome/seed variation,
   per-slot framing staying covered at any zoom/pan, custom pacing following its seconds exactly,
   pacing input clamping/scaling/validation, frames honouring the custom schedule, the shared
   30-slot ceiling keeping every slot of a 15- or 27-slot template reachable, and the export budget
-  matching the recorder's bitrate while the size figure reads like a size, and an undo never
-  freeing a URL that is back on screen).
+  matching the recorder's bitrate while the size figure reads like a size, an undo never freeing a
+  URL that is back on screen, the bounded undo/redo history with its ends, and a restored slot
+  counting as in use so an undo never frees the blob it is handing back).
 - Routes render `200`: `/`, `/explore`, `/capcut`, `/alight-motion`, `/search?q=…`, `/t/166`,
   `/t/1517` (relation-only record), `/sitemap.xml`, `/robots.txt`, `/opengraph-image`.
 - Snapshot mode: `/api/templates` returns 83 records with facets; `?q=jj` → 14 matches;

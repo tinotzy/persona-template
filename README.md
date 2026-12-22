@@ -91,6 +91,10 @@ effect:
   that differ from the defaults are written. Framing is what gets sacrificed when a link would stop
   being pasteable (`MAX_HASH_LENGTH`). A schedule that arrived in the link counts as the visitor's
   own, so the source lookup never replaces it.
+- **Usable on a phone** — the slot strip is four columns below `sm` and, past twelve slots, a
+  bounded scroll area (`max-h-[19rem]`, `overscroll-contain`) with a "geser daftar" hint, so a
+  27-slot template no longer pushes the export controls a screenful down; the two tile buttons grow
+  to 28 px on touch sizes, and the pacing inputs drop to three columns under 380 px.
 - **Undo for slot edits** — removing a photo or clearing all of them used to be final: the
   object URL was revoked on the spot, so the visitor had to pick 15–27 files again. The workbench
   now holds the previous slots for 12 seconds ("Foto dihapus · 14 foto bisa dikembalikan") with an

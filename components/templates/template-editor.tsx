@@ -15,6 +15,7 @@ import {
   Pause,
   Pencil,
   Play,
+  RotateCcw,
   ShieldCheck,
   SquareStack,
   Trash2,
@@ -29,6 +30,7 @@ import {
   isHeavyExport,
 } from "@/lib/editor/export-budget";
 import { decodeShareState, encodeShareState } from "@/lib/editor/share-state";
+import { urlsToRevoke } from "@/lib/editor/slot-history";
 import {
   aspectOf,
   canvasSize,
@@ -180,6 +182,17 @@ export function TemplateEditor({
   /** True when this session opened from a link that carried settings. */
   const [shareRestored, setShareRestored] = useState(false);
   const [shareCopied, setShareCopied] = useState(false);
+  /**
+   * The last destructive slot change, kept for a short window so it can be undone.
+   * Nothing is revoked while it is held: an undo must never hand back a dead blob URL.
+   */
+  const [undoPoint, setUndoPoint] = useState<{
+    photos: SlotList;
+    transforms: Array<SlotTransform | null>;
+    label: string;
+  } | null>(null);
+  const undoTimerRef = useRef<number | null>(null);
+  const photosRef = useRef<SlotList>([]);
   const [fps, setFps] = useState<30 | 60>(30);
   const [dragging, setDragging] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -214,6 +227,7 @@ export function TemplateEditor({
 
   const stateRef = useRef({ photos, fit, transforms });
   stateRef.current = { photos, fit, transforms };
+  photosRef.current = photos;
   const timeUiRef = useRef(0);
 
   /* ------------------------------------------------------------- rendering */
@@ -413,11 +427,11 @@ export function TemplateEditor({
 
       for (const file of files) {
         if (!file.type.startsWith("image/")) {
-          setError(`“${file.name}” is not an image file.`);
+          setError(`“${file.name}” bukan file gambar.`);
           continue;
         }
         if (file.size > MAX_BYTES) {
-          setError(`“${file.name}” is larger than 25 MB.`);
+          setError(`“${file.name}” lebih dari 25 MB.`);
           continue;
         }
         valid.push(file);
@@ -473,12 +487,94 @@ export function TemplateEditor({
     [total, playing, active, renderStatic],
   );
 
+  /* ------------------------------------------------------------------ undo */
+
+  /** How long a slot change stays recoverable. */
+  const UNDO_WINDOW_MS = 12_000;
+
+  /** Forget the restore point and free whatever it was the only owner of. */
+  const dropUndoPoint = useCallback(() => {
+    if (undoTimerRef.current) {
+      window.clearTimeout(undoTimerRef.current);
+      undoTimerRef.current = null;
+    }
+    setUndoPoint((current) => {
+      if (current) {
+        // Only URLs that are neither on screen nor in the snapshot may be freed; that
+        // is what keeps an undo from handing back a revoked blob.
+        for (const url of urlsToRevoke(current.photos, photosRef.current)) {
+          URL.revokeObjectURL(url);
+          urlsRef.current = urlsRef.current.filter((entry) => entry !== url);
+        }
+      }
+      return null;
+    });
+  }, []);
+
+  /** Remember the current slots before a destructive change. */
+  const holdUndoPoint = useCallback(
+    (label: string) => {
+      setUndoPoint((current) => {
+        if (current) {
+          for (const url of urlsToRevoke(current.photos, photosRef.current)) {
+            URL.revokeObjectURL(url);
+            urlsRef.current = urlsRef.current.filter((entry) => entry !== url);
+          }
+        }
+        return { photos: photosRef.current, transforms: stateRef.current.transforms, label };
+      });
+      if (undoTimerRef.current) window.clearTimeout(undoTimerRef.current);
+      undoTimerRef.current = window.setTimeout(() => {
+        undoTimerRef.current = null;
+        dropUndoPoint();
+      }, UNDO_WINDOW_MS);
+    },
+    [dropUndoPoint],
+  );
+
+  const undoLast = useCallback(() => {
+    setUndoPoint((current) => {
+      if (!current) return null;
+      setPhotos(current.photos);
+      setTransforms(current.transforms);
+      setResult(null);
+      setExportError(null);
+      setActive(0);
+      return null;
+    });
+    if (undoTimerRef.current) {
+      window.clearTimeout(undoTimerRef.current);
+      undoTimerRef.current = null;
+    }
+  }, []);
+
+  /** ⌘Z / Ctrl+Z, but never while the visitor is typing in a field. */
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement | null;
+      const tag = target?.tagName;
+      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || target?.isContentEditable) {
+        return;
+      }
+      if (event.key.toLowerCase() !== "z") return;
+      if (!event.metaKey && !event.ctrlKey) return;
+      if (event.shiftKey) return;
+      if (!undoPoint) return;
+      event.preventDefault();
+      undoLast();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [undoPoint, undoLast]);
+
   const removeAt = (index: number) => {
+    if (!photosRef.current[index]) return;
+    // The blob stays alive until the window closes, so removing one photo is undoable
+    // instead of forcing the visitor to pick it again.
+    holdUndoPoint("Foto dihapus");
     setPhotos((current) => {
       const next: SlotList = [...current];
-      const removed = next[index];
       next[index] = undefined;
-      if (removed) releaseIfUnused(removed, next);
       return next;
     });
     setPlaying(false);
@@ -487,9 +583,10 @@ export function TemplateEditor({
   };
 
   const clearAll = () => {
-    for (const url of urlsRef.current) URL.revokeObjectURL(url);
-    urlsRef.current = [];
+    if (photosRef.current.filter(Boolean).length === 0) return;
+    holdUndoPoint("Semua foto dihapus");
     setPhotos([]);
+    setTransforms([]);
     setActive(0);
     setPlaying(false);
     setResult(null);
@@ -1017,6 +1114,24 @@ export function TemplateEditor({
               ) : null}
             </div>
           </div>
+
+          {undoPoint ? (
+            <div
+              role="status"
+              className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-ink bg-paper-dim px-2.5 py-1.5"
+            >
+              <p className="text-[10.5px] leading-relaxed text-ink-soft">
+                {undoPoint.label} · {undoPoint.photos.filter(Boolean).length} foto bisa dikembalikan
+              </p>
+              <button type="button" onClick={undoLast} className="btn btn-sm btn-paper shrink-0">
+                <RotateCcw className="h-3 w-3" strokeWidth={2.8} />
+                Urungkan
+                <span className="ml-1 font-mono text-[8.5px] uppercase tracking-[0.08em] text-ink/45">
+                  ⌘Z
+                </span>
+              </button>
+            </div>
+          ) : null}
           {previewUrl ? (
             <figure className="mt-3 overflow-hidden rounded-xl border border-line bg-paper">
               <div className="flex items-center justify-between gap-2 border-b border-line bg-paper-dim px-3 py-1.5">

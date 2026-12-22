@@ -16,6 +16,7 @@ import {
   isHeavyExport,
   megabitsPerSecond,
 } from "../lib/editor/export-budget.ts";
+import { urlsToRevoke } from "../lib/editor/slot-history.ts";
 
 const engine = await import("../lib/render/engine.ts");
 const {
@@ -509,6 +510,38 @@ ok("the export figure reads like a size, not a raw byte count", () => {
   assert.equal(describeExportBudget({ width: 1080, height: 1920, fps: 30 }, 0), "Pilih foto dulu buat lihat perkiraan ukuran file.");
   const line = describeExportBudget({ width: 1080, height: 1920, fps: 30 }, 42);
   assert.match(line, /^≈ 29 MB · 5\.6 Mbps · 1080×1920$/);
+});
+
+ok("undoing a slot change never frees a URL that is back on screen", () => {
+  const photo = (url) => ({ url });
+
+  // Removing one photo: the snapshot owns it, so it must be freed only once the undo
+  // window closes and the photo is not back in the slots.
+  const before = [photo("blob:a"), photo("blob:b"), photo("blob:c")];
+  const afterRemove = [photo("blob:a"), undefined, photo("blob:c")];
+  assert.deepEqual(urlsToRevoke(before, afterRemove), ["blob:b"]);
+  // After an undo the slot is filled again, so nothing may be freed.
+  assert.deepEqual(urlsToRevoke(before, before), []);
+
+  // Clearing every slot frees every URL, in order, once each.
+  assert.deepEqual(urlsToRevoke(before, []), ["blob:a", "blob:b", "blob:c"]);
+
+  // The same photo in two slots must not be freed while one of them still holds it.
+  const twice = [photo("blob:a"), photo("blob:a")];
+  assert.deepEqual(urlsToRevoke(twice, [undefined, photo("blob:a")]), []);
+  // ...and duplicated URLs are reported once, not twice.
+  assert.deepEqual(urlsToRevoke(twice, []), ["blob:a"]);
+
+  // Junk in, nothing out — a revoked URL must never be produced from a missing slot.
+  assert.deepEqual(urlsToRevoke(null, before), []);
+  assert.deepEqual(urlsToRevoke([], before), []);
+  assert.deepEqual(urlsToRevoke(before, null), ["blob:a", "blob:b", "blob:c"]);
+  assert.deepEqual(urlsToRevoke([undefined, { url: "" }], []), []);
+
+  // A 27-slot template keeps the same guarantee at scale.
+  const wide = Array.from({ length: 27 }, (_, index) => photo(`blob:${index}`));
+  const cleared = wide.map(() => undefined);
+  assert.equal(urlsToRevoke(wide, cleared).length, 27);
 });
 
 console.log(`\n${checks} groups passed`);

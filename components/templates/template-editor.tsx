@@ -14,6 +14,7 @@ import {
   Loader2,
   Pause,
   Pencil,
+  ListPlus,
   Play,
   RotateCcw,
   RotateCw,
@@ -24,6 +25,8 @@ import {
   X,
 } from "lucide-react";
 
+import Link from "next/link";
+
 import { cn } from "@/lib/cn";
 import {
   bitrateFor,
@@ -31,6 +34,13 @@ import {
   isHeavyExport,
 } from "@/lib/editor/export-budget";
 import { decodeShareState, encodeShareState } from "@/lib/editor/share-state";
+import {
+  MAX_QUEUE_JOBS,
+  makeQueueJob,
+  readQueue,
+  saveQueueJob,
+} from "@/lib/editor/export-queue";
+import { pickRecorderMime } from "@/lib/editor/record-job";
 import {
   emptyHistory,
   pushSnapshot,
@@ -110,20 +120,6 @@ function formatClock(seconds: number): string {
   return `${minutes}:${rest.toFixed(1).padStart(4, "0")}`;
 }
 const MAX_BYTES = 25 * 1024 * 1024;
-const MIME_CANDIDATES = [
-  'video/mp4;codecs="avc1.42E01E"',
-  "video/mp4",
-  'video/webm;codecs="vp9"',
-  "video/webm",
-];
-
-function pickMime(): string | null {
-  if (typeof MediaRecorder === "undefined") return null;
-  for (const candidate of MIME_CANDIDATES) {
-    if (MediaRecorder.isTypeSupported(candidate)) return candidate;
-  }
-  return null;
-}
 
 function formatBytes(bytes: number): string {
   if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`;
@@ -198,6 +194,10 @@ export function TemplateEditor({
   const [exportProgress, setExportProgress] = useState(0);
   const [result, setResult] = useState<ExportResult | null>(null);
   const [exportError, setExportError] = useState<string | null>(null);
+  /** How many clips are waiting in the export queue, and how the last save went. */
+  const [queueCount, setQueueCount] = useState(0);
+  const [queueState, setQueueState] = useState<"idle" | "saving" | "saved">("idle");
+  const [queueError, setQueueError] = useState<string | null>(null);
 
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const barRef = useRef<HTMLDivElement>(null);
@@ -210,6 +210,22 @@ export function TemplateEditor({
   const elapsedRef = useRef(0);
   const recorderRef = useRef<MediaRecorder | null>(null);
   const resultUrlRef = useRef<string | null>(null);
+
+  /** How many clips are already waiting, so the button can say so before a save. */
+  useEffect(() => {
+    let alive = true;
+    readQueue()
+      .then((jobs) => {
+        if (alive) setQueueCount(jobs.length);
+      })
+      .catch(() => {
+        // No IndexedDB (private mode, old browser): the button still saves, the counter
+        // just stays quiet rather than blocking the workbench.
+      });
+    return () => {
+      alive = false;
+    };
+  }, []);
 
   const plan = useMemo(
     () => planOf(presetId, { slotCount: total, durationS: baseLength, slotDurations: pacing }),
@@ -639,10 +655,61 @@ export function TemplateEditor({
     setExportProgress(0);
   };
 
+  /**
+   * Copy this workbench into the export queue: the blobs, the settings, and the pacing.
+   * The blobs are re-fetched from their object URLs because the queue outlives the page.
+   */
+  const addToQueue = async () => {
+    const filledPhotos = photos.filter(Boolean) as SlotPhoto[];
+    if (filledPhotos.length === 0 || queueState === "saving") return;
+
+    setQueueState("saving");
+    setQueueError(null);
+    try {
+      const slots = await Promise.all(
+        photos.map(async (photo) => {
+          if (!photo) return null;
+          const response = await fetch(photo.url);
+          return { name: photo.name, blob: await response.blob() };
+        }),
+      );
+      const job = makeQueueJob({
+        templateId,
+        title: `${appLabel} · Record #${templateId}`,
+        presetId,
+        width: exportSize.width,
+        height: exportSize.height,
+        slotCount: total,
+        durationS: clipLength,
+        pacing,
+        fill: fit,
+        transforms,
+        quality,
+        fps,
+        slots,
+      });
+      if (!job) {
+        setQueueState("idle");
+        return;
+      }
+      const next = await saveQueueJob(job);
+      setQueueCount(next.length);
+      setQueueState("saved");
+    } catch (caught) {
+      console.error("[editor] queue save failed", caught);
+      setQueueState("idle");
+      setQueueError(
+        caught instanceof Error
+          ? caught.message
+          : "Nggak bisa menyimpan ke antrean di browser ini.",
+      );
+    }
+  };
+
   const exportVideo = async () => {
     if (photos.filter(Boolean).length === 0) return;
 
-    const mime = pickMime();
+    const mime = pickRecorderMime();
     if (!mime) {
       setExportError("Browser ini nggak bisa merekam video. Coba Chrome, Edge, atau Safari 14.5+.");
       return;
@@ -1539,6 +1606,38 @@ export function TemplateEditor({
             )}
             {exporting ? `Merekam ${Math.round(exportProgress * 100)}%` : "Export video preview"}
           </button>
+
+          <button
+            type="button"
+            onClick={addToQueue}
+            disabled={filled === 0 || queueState === "saving"}
+            className="btn btn-paper mt-2 w-full disabled:opacity-60"
+          >
+            {queueState === "saving" ? (
+              <Loader2 className="h-4 w-4 animate-spin" strokeWidth={3} />
+            ) : (
+              <ListPlus className="h-4 w-4" strokeWidth={2.8} />
+            )}
+            {queueState === "saving" ? "Menyimpan ke antrean…" : "Tambah ke antrean"}
+          </button>
+          <p className="mt-1 text-[10px] leading-relaxed text-ink-mute">
+            {queueState === "saved" ? "Tersimpan. " : ""}
+            Isi template lain, tambahkan lagi, lalu rekam semuanya berurutan di{" "}
+            <Link href="/antrean" className="underline decoration-dotted underline-offset-2">
+              antrean
+            </Link>
+            {queueCount > 0 ? ` (${queueCount}/${MAX_QUEUE_JOBS} klip menunggu)` : ""}. Antrean
+            disimpan di browser ini saja.
+          </p>
+
+          {queueError ? (
+            <p
+              role="alert"
+              className="mt-2 rounded-xl border border-line bg-coral px-2 py-1.5 text-[11px] leading-relaxed"
+            >
+              {queueError}
+            </p>
+          ) : null}
 
           {exportError ? (
             <p

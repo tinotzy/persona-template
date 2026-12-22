@@ -56,6 +56,7 @@ export function SiteFooter({ recordCount, upstreamTotal, capturedAt }: FooterPro
               { href: "/capcut", label: "CapCut" },
               { href: "/alight-motion", label: "Alight Motion" },
               { href: "/explore", label: "Katalog lengkap" },
+              { href: "/antrean", label: "Antrean ekspor" },
             ]}
           />
           <FooterColumn

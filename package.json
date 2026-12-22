@@ -2,7 +2,7 @@
   "name": "persona-template",
   "version": "1.0.0",
   "private": true,
-  "description": "Persona Template \u2014 CapCut & Alight Motion template discovery platform. Built by TinoXD.",
+  "description": "Persona Template — CapCut & Alight Motion template discovery platform. Built by TinoXD.",
   "author": "TinoXD",
   "license": "MIT",
   "scripts": {
@@ -25,6 +25,7 @@
     "check:share": "node --experimental-strip-types --import ./scripts/alias-hook.mjs scripts/check-share.mjs",
     "check:copy": "node scripts/check-copy.mjs",
     "check:import": "node --experimental-strip-types --import ./scripts/alias-hook.mjs scripts/check-import.mjs",
+    "check:queue": "node --experimental-strip-types scripts/check-queue.mjs",
     "build:import-payload": "node scripts/build-import-payload.mjs"
   },
   "dependencies": {

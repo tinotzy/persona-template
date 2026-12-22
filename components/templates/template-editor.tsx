@@ -1165,7 +1165,13 @@ export function TemplateEditor({
         <div className="lg:col-span-5">
           <ul
             aria-label={`Slot foto — ${filled} dari ${total} terisi`}
-            className="grid grid-cols-3 gap-2"
+            className={cn(
+              // Four columns on a phone keeps a 27-slot strip from running ten rows
+              // down the page, and past twelve slots the strip scrolls instead of
+              // pushing the export controls off the screen.
+              "grid grid-cols-4 gap-2 sm:grid-cols-3",
+              total > 12 && "max-h-[19rem] overflow-y-auto overscroll-contain pr-1",
+            )}
           >
             {slots.map((photo, index) => (
               <li key={index}>
@@ -1188,7 +1194,7 @@ export function TemplateEditor({
                         type="button"
                         onClick={() => removeAt(index)}
                         aria-label={`Hapus foto dari slot ${index + 1}`}
-                        className="absolute right-0.5 top-0.5 grid h-6 w-6 place-items-center rounded-xl border border-line bg-paper transition-colors hover:bg-coral focus-visible:outline-offset-[-3px]"
+                        className="absolute right-0.5 top-0.5 grid h-7 w-7 place-items-center rounded-xl border border-line bg-paper transition-colors hover:bg-coral focus-visible:outline-offset-[-3px] sm:h-6 sm:w-6"
                       >
                         <X className="h-3 w-3" strokeWidth={3} />
                       </button>
@@ -1202,7 +1208,7 @@ export function TemplateEditor({
                         onFocus={() => setFocusIndex(index)}
                         onKeyDown={(event) => slotKey(event, index)}
                         aria-label={`Ganti foto di slot ${index + 1}`}
-                        className="absolute bottom-0 right-0 grid h-6 w-6 place-items-center rounded-full border border-line bg-paper transition-colors hover:bg-blue focus-visible:outline-offset-[-3px]"
+                        className="absolute bottom-0 right-0 grid h-7 w-7 place-items-center rounded-full border border-line bg-paper transition-colors hover:bg-blue focus-visible:outline-offset-[-3px] sm:h-6 sm:w-6"
                       >
                         <Pencil className="h-3 w-3" strokeWidth={3} />
                       </button>
@@ -1230,6 +1236,12 @@ export function TemplateEditor({
               </li>
             ))}
           </ul>
+
+          {total > 12 ? (
+            <p className="mt-1 font-mono text-[8.5px] uppercase tracking-[0.08em] text-ink/45">
+              {total} slot · geser daftar di dalam kotak untuk lihat sisanya
+            </p>
+          ) : null}
 
           <div className="mt-3 rounded-xl border border-line bg-paper-dim px-2.5 py-2">
             <div className="flex items-center justify-between gap-2">
@@ -1347,7 +1359,7 @@ export function TemplateEditor({
                   ? "Lagi cek apakah halaman sumbernya menerbitkan timing per slot…"
                   : "Halaman sumbernya nggak menerbitkan timing per slot, jadi angka ini bagi rata. Samakan dengan irama preview di bawah canvas kalau mau lebih mirip."}
             </p>
-            <div className="mt-2 grid grid-cols-4 gap-1.5">
+            <div className="mt-2 grid grid-cols-3 gap-1.5 min-[380px]:grid-cols-4">
               {plan.slotDurations.map((seconds, index) => (
                 <label key={index} className="block">
                   <input
